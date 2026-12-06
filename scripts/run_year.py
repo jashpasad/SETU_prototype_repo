@@ -44,13 +44,16 @@ def main():
     ap.add_argument("--days", type=int, default=365)
     ap.add_argument("--no-control", action="store_true")
     ap.add_argument("--out", default="results")
+    ap.add_argument("--engine", default="slp", choices=("legacy", "slp", "milp"))
+    ap.add_argument("--seed", type=int, default=SimConfig().seed)
     args = ap.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    cfg = SimConfig(days=args.days)
+    cfg = SimConfig(days=args.days, seed=args.seed)
+    cfg.model.engine = args.engine
 
-    print(f"SETU simulation - {args.days} days, "
+    print(f"SETU simulation - engine {args.engine}, {args.days} days, "
           f"{cfg.feeder.n_households} households + "
           f"{cfg.feeder.n_enterprises} micro-enterprises")
 
@@ -61,6 +64,7 @@ def main():
     summary = summarise(res)
     summary.update(gini_stats(res["daily_gini"]))
     summary.update({f"ledger_{k}": v for k, v in res["ledger"].summary().items()})
+    summary["forecast_refits"] = res["forecast_log"]
 
     np.savez_compressed(out / "traces_fair.npz", **res["traces"],
                         daily_gini=res["daily_gini"],
@@ -82,6 +86,10 @@ def main():
             summary["setu_full_outage_h_per_day"]
             - sc["setu_full_outage_h_per_day"], 4)
         summary["control_unserved_critical_mwh_yr"] = sc["setu_unserved_critical_mwh_yr"]
+        summary["fairness_cost_unserved_mwh_yr"] = round(
+            summary["setu_unserved_critical_mwh_yr"]
+            - sc["setu_unserved_critical_mwh_yr"], 3)
+        summary["control_gini_within_limit_pct"] = gc["gini_within_limit_pct"]
         np.savez_compressed(out / "traces_control.npz", **res_c["traces"],
                             daily_gini=res_c["daily_gini"],
                             burden_share=res_c["ledger"].burden_share())
@@ -92,6 +100,8 @@ def main():
     print("RESULTS")
     print("=" * 62)
     for k, v in summary.items():
+        if k in ("forecast_refits", "model"):
+            continue
         print(f"  {k:<42} {v}")
     print(f"\nSaved to {out}/summary.json and {out}/traces_*.npz")
 

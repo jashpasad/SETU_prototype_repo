@@ -2,29 +2,43 @@
 ========================================================================
 1. UNBALANCED THREE-PHASE LV POWER FLOW (backward-forward sweep)
 ========================================================================
-LV feeder: 33 nodes, 4 laterals x 8 poles, 430 connections, phase split a/b/c = [191, 127, 112]
-  light    60 kW: Vdt 0.9937->0.9994  Vmin 0.9726->0.9785  violations 0->0  loss 0.5 kW  imbalance 1.7%  iters 4
-  evening 220 kW: Vdt 0.9758->0.9820  Vmin 0.8997->0.9068  violations 150->130  loss 7.8 kW  imbalance 5.9%  iters 6
-  heavy   330 kW: Vdt 0.9623->0.9690  Vmin 0.8313->0.8397  violations 322->283  loss 19.1 kW  imbalance 10.6%  iters 8
-  linearised sensitivities used as MPC constraints:
-     v_min_pu                   +0.831337
-     dv_per_kw_curtailed        +0.000605
-     dv_per_kw_injected         +0.000069
-     losses_kw                  +19.072218
-  => curtailment is 8.8x more effective per kW than battery injection for LV voltage support
+LV feeder: 31 nodes, 6 laterals x 5 poles, 430 connections, phase split a/b/c = [187, 127, 116]
+  feeder calibrated to the ~6% LT voltage-drop planning criterion:
+  light     60 kW: Vdt 0.9937  Vmin 0.9868 (+125 kW battery -> 0.9925)  violations   0->  0  loss  0.2 kW  imbalance  0.4%  iters 4
+  evening  200 kW: Vdt 0.9785  Vmin 0.9539 (+125 kW battery -> 0.9603)  violations   0->  0  loss  1.8 kW  imbalance  1.5%  iters 5
+  limit    250 kW: Vdt 0.9728  Vmin 0.9358 (+125 kW battery -> 0.9427)  violations   7->  0  loss  2.9 kW  imbalance  2.1%  iters 6
+  DT rated 283 kW: Vdt 0.9690  Vmin 0.9219 (+125 kW battery -> 0.9290)  violations  63-> 16  loss  3.8 kW  imbalance  2.8%  iters 6
+  overload 370 kW: Vdt 0.9586  Vmin 0.9109 (+125 kW battery -> 0.9185)  violations 211->135  loss  6.5 kW  imbalance  2.6%  iters 6
+  sensitivity of the worst premises voltage, per kW:
+     numerical, uniform curtailment   +0.000262 pu
+     numerical, battery at DT         +0.000058 pu
+     analytic LinDistFlow, battery    +0.000045 pu
+  => uniform curtailment is 4.5x more effective per kW than battery injection
+  => but WHERE matters: per kW curtailed on the worst premises' phase the gain ranges 0.000309..0.003280 pu (10.6x), and curtailment on the other two phases gives ~0
+  LinDistFlow vs nonlinear sweep, 40 random 25-connection cuts at the worst premises: MAE 0.00058 pu, max 0.00128 pu
 
 ========================================================================
-2. ETP THERMOSTATIC LOADS — COLD LOAD PICKUP AS AN EMERGENT RESULT
+2. ETP THERMOSTATIC LOADS - CALIBRATION AND COLD LOAD PICKUP
 ========================================================================
-  settled at 19:00: diversity 0.618, demand 397.8 kW
-    after 1 h held off: still curtailable  427.8 kW, mean T 28.5 C
-    after 2 h held off: still curtailable  548.6 kW, mean T 29.3 C
-    after 3 h held off: still curtailable  558.8 kW, mean T 29.9 C
-  on restoration 560.1 kW vs settled 397.8 kW => cold load pickup x1.41  (NOT hard-coded)
-  comfort: {'mean_excursion_degh': 2.826, 'p95_excursion_degh': 5.177, 'share_ever_beyond_limit': 0.938}
+  refrigerator at 20 C: 0.61 kWh/day per unit (BEE-labelled 190-250 L: ~0.6-1.0)  duty 0.19
+  refrigerator at 30 C: 1.00 kWh/day per unit (BEE-labelled 190-250 L: ~0.6-1.0)  duty 0.28
+  closed fridge at 30 C: half the fleet past its 8 C food-safety limit after 2.75 h held off
+  AC fleet settled at 22:00 (May): diversity 0.320, demand 139.4 kW
+    after 1 h held off: still curtailable  204.1 kW, mean room T 26.2 C, past comfort limit 0%
+    after 2 h held off: still curtailable  446.1 kW, mean room T 26.9 C, past comfort limit 0%
+    after 3 h held off: still curtailable  546.9 kW, mean room T 27.5 C, past comfort limit 0%
+  on restoration 546.9 kW vs settled 139.4 kW => cold load pickup x3.92  (NOT hard-coded)
 
 ========================================================================
-3. SCENARIO GENERATION + KANTOROVICH REDUCTION
+3. SCARCITY BELIEF vs THE OUTAGE GENERATOR (information model)
+========================================================================
+  no event by 15.00h: P(scarce) over next 6 h, belief vs generator - max abs error 0.008 (peak 0.89)
+  no event by 18.00h: P(scarce) over next 6 h, belief vs generator - max abs error 0.010 (peak 0.95)
+  no event by 19.50h: P(scarce) over next 6 h, belief vs generator - max abs error 0.007 (peak 0.97)
+  event 2 h old: expected remaining duration, belief 2.06 h vs generator 2.06 h
+
+========================================================================
+4. SCENARIO GENERATION + KANTOROVICH REDUCTION
 ========================================================================
   keep  2 of 160 -> Wasserstein-1 gap  490.11  (monotone decreasing = correct)
   keep  4 of 160 -> Wasserstein-1 gap  429.71  (monotone decreasing = correct)
@@ -32,26 +46,27 @@ LV feeder: 33 nodes, 4 laterals x 8 poles, 430 connections, phase split a/b/c = 
   keep 10 of 160 -> Wasserstein-1 gap  365.36  (monotone decreasing = correct)
 
 ========================================================================
-4. TWO-STAGE STOCHASTIC MILP (binary relays, CVaR, OWA, voltage)
+5. TWO-STAGE STOCHASTIC MILP (multicast groups, CVaR, OWA, voltage)
 ========================================================================
-  DPP-compliant: True   scalar variables: 887
-  solve time: first 246 ms, median thereafter 20 ms
-  fairness (OWA) cap sweep — soft, so never infeasible:
-    cap  40.0 ->  5 relays,   63.3 kW, OWA violation   0.00, E[UC] 0.00 kWh
-    cap  18.0 ->  7 relays,   68.1 kW, OWA violation   0.00, E[UC] 0.00 kWh
-    cap   9.0 ->  9 relays,   63.1 kW, OWA violation   5.56, E[UC] 0.00 kWh
-    cap   3.0 ->  9 relays,   63.1 kW, OWA violation  11.56, E[UC] 0.00 kWh
+  DPP-compliant: True   scalar variables: 1217
+  solve time: first 137 ms, median thereafter 38 ms
+  fairness (OWA) cap sweep - soft, so never infeasible. Tightening
+  the cap moves curtailment onto groups that have carried less:
+    cap 1.00 -> 10 groups,  120.1 kW, mean prior burden of groups opened 0.050 (all groups 0.050), OWA violation 0.000, E[UC] 0.00 kWh
+    cap 0.42 -> 12 groups,  115.0 kW, mean prior burden of groups opened 0.041 (all groups 0.050), OWA violation 0.000, E[UC] 0.00 kWh
+    cap 0.38 -> 15 groups,  115.2 kW, mean prior burden of groups opened 0.032 (all groups 0.050), OWA violation 0.010, E[UC] 0.00 kWh
+    cap 0.30 -> 15 groups,  115.2 kW, mean prior burden of groups opened 0.032 (all groups 0.050), OWA violation 0.090, E[UC] 0.00 kWh
   voltage constraint sweep:
-    V0=0.960 ->  5 relays,   63.3 kW, V_after 1.0066, residual 0.00000 pu
-    V0=0.930 ->  5 relays,   63.3 kW, V_after 0.9766, residual 0.00000 pu
-    V0=0.910 ->  5 relays,   63.3 kW, V_after 0.9566, residual 0.00000 pu
-    V0=0.890 ->  8 relays,   73.0 kW, V_after 0.9419, residual 0.00000 pu
-    V0=0.870 -> 12 relays,  100.2 kW, V_after 0.9391, residual 0.00086 pu
+    V0=0.960 -> 11 groups,  117.3 kW, V_after 0.9924, residual 0.00000 pu
+    V0=0.940 -> 11 groups,  117.3 kW, V_after 0.9724, residual 0.00000 pu
+    V0=0.925 -> 11 groups,  117.3 kW, V_after 0.9574, residual 0.00000 pu
+    V0=0.910 -> 11 groups,  117.3 kW, V_after 0.9424, residual 0.00000 pu
+    V0=0.890 -> 15 groups,  148.5 kW, V_after 0.9400, residual 0.00000 pu
 
 ========================================================================
-5. RAINFLOW COUNTING + Xu et al. (2018) DEGRADATION
+6. RAINFLOW COUNTING + Xu et al. (2018) DEGRADATION
 ========================================================================
-  ASTM E1049 turning-point test: [(np.float64(1.0), np.float64(0.5), 1.0), (np.float64(3.0), np.float64(0.5), 1.0), (np.float64(3.0), np.float64(-0.5), 0.5), (np.float64(2.0), np.float64(0.0), 0.5), (np.float64(1.0), np.float64(-0.5), 0.5)]
+  ASTM E1049 turning-point test: [(1.0, 0.5, 1.0), (3.0, 0.5, 1.0), (3.0, -0.5, 0.5), (2.0, 0.0, 0.5), (1.0, -0.5, 0.5)]
   deep daily cycling: EFC   291.7  meanDoD 0.798  fade/yr 3.60%  life 5.6 yr  cycle share 45.4%
   shallow frequent  : EFC   174.7  meanDoD 0.120  fade/yr 2.90%  life 6.9 yr  cycle share 28.4%
   marginal degradation cost, INR per kWh of throughput:
@@ -61,15 +76,17 @@ LV feeder: 33 nodes, 4 laterals x 8 poles, 430 connections, phase split a/b/c = 
     DoD 0.90 -> Rs 1.812/kWh
 
 ========================================================================
-6. CONFORMALISED QUANTILE REGRESSION
+7. CONFORMALISED QUANTILE REGRESSION (synthetic check)
 ========================================================================
-  calibration: {'nominal_coverage': 0.8, 'raw_coverage': 0.4945, 'calibrated_coverage': 0.801, 'adjustment_kw': 8.954, 'raw_mean_width_kw': 18.03, 'calibrated_mean_width_kw': 35.94, 'n_calibration': 2000}
+  calibration: {'nominal_coverage': 0.8, 'raw_coverage': 0.4875, 'calibrated_coverage': 0.801, 'adjustment_kw': 8.479, 'raw_mean_width_kw': 17.98, 'calibrated_mean_width_kw': 34.94, 'n_calibration': 2000}
   reliability diagram (nominal vs empirical coverage):
-     {'alpha': 0.05, 'nominal': 0.95, 'raw': 0.481, 'conformal': 0.96}
-     {'alpha': 0.1, 'nominal': 0.9, 'raw': 0.481, 'conformal': 0.916}
-     {'alpha': 0.2, 'nominal': 0.8, 'raw': 0.481, 'conformal': 0.816}
-     {'alpha': 0.3, 'nominal': 0.7, 'raw': 0.481, 'conformal': 0.713}
-     {'alpha': 0.4, 'nominal': 0.6, 'raw': 0.481, 'conformal': 0.597}
+     {'alpha': 0.05, 'nominal': 0.95, 'raw': 0.489, 'conformal': 0.952}
+     {'alpha': 0.1, 'nominal': 0.9, 'raw': 0.489, 'conformal': 0.898}
+     {'alpha': 0.2, 'nominal': 0.8, 'raw': 0.489, 'conformal': 0.789}
+     {'alpha': 0.3, 'nominal': 0.7, 'raw': 0.489, 'conformal': 0.687}
+     {'alpha': 0.4, 'nominal': 0.6, 'raw': 0.489, 'conformal': 0.593}
+  (coverage of the real rolling forecaster, measured online over the
+   simulated year, is reported in results/summary.json)
 
 All advanced modules validated.
 

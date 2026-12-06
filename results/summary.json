@@ -1,55 +1,979 @@
 {
+  "model": {
+    "scarcity_info": "belief",
+    "load_info": "forecast",
+    "engine": "slp",
+    "appliance_set": "v2",
+    "thermal": true,
+    "deferral": true,
+    "binary_relays": true,
+    "network": true,
+    "dynamic_cycling_cost": true,
+    "graceful": false
+  },
   "days_simulated": 365,
+  "seed": 20261207,
   "connections": 430,
-  "total_pv_kwp": 338.5,
-  "baseline_outage_h_per_day": 3.282,
-  "setu_full_outage_h_per_day": 0.002,
-  "setu_any_shortfall_h_per_day": 0.856,
-  "mean_shortfall_when_rationing_pct": 17.7,
-  "full_outage_reduction_pct": 99.9,
-  "critical_energy_availability_pct": 98.59,
-  "baseline_critical_energy_availability_pct": 65.36,
-  "unserved_critical_energy_reduction_pct": 95.9,
-  "baseline_time_availability_pct": 86.33,
-  "setu_time_availability_pct": 99.99,
-  "baseline_unserved_critical_mwh_yr": 58.16,
-  "setu_unserved_critical_mwh_yr": 2.36,
-  "critical_energy_served_mwh_yr": 167.91,
-  "flexible_energy_deferred_mwh_yr": 110.45,
-  "deferred_share_of_flexible_pct": 15.11,
-  "scarcity_hours_per_day": 2.9,
-  "peak_net_demand_in_scarcity_kw": 373.2,
-  "peak_import_in_scarcity_kw": 193.2,
-  "peak_shaved_kw": 180.0,
-  "battery_equivalent_full_cycles_yr": 253.4,
-  "optimiser_invoked_share_pct": 45.71,
+  "total_pv_kwp": 341.8,
+  "battery_kwh": 250.0,
+  "battery_kw": 125.0,
+  "baseline_outage_h_per_day": 3.621,
+  "setu_full_outage_h_per_day": 0.336,
+  "setu_any_shortfall_h_per_day": 0.363,
+  "mean_shortfall_when_rationing_pct": 92.3,
+  "full_outage_reduction_pct": 90.7,
+  "critical_energy_availability_pct": 97.53,
+  "baseline_critical_energy_availability_pct": 67.26,
+  "unserved_critical_energy_reduction_pct": 92.4,
+  "baseline_time_availability_pct": 84.91,
+  "setu_time_availability_pct": 98.6,
+  "baseline_unserved_critical_mwh_yr": 53.48,
+  "setu_unserved_critical_mwh_yr": 4.04,
+  "critical_energy_served_mwh_yr": 163.39,
+  "flexible_energy_deferred_mwh_yr": 158.46,
+  "deferred_share_of_flexible_pct": 22.37,
+  "realtime_extra_curtail_share_pct": 10.1,
+  "deferrable_recovered_mwh_yr": 20.27,
+  "deferrable_lapsed_mwh_yr": 0.0,
+  "comfort_energy_lost_mwh_yr": 8.29,
+  "baseline_deferrable_lapsed_mwh_yr": 40.47,
+  "comfort_override_circuit_events_yr": 68722,
+  "comfort_limit_breached_for_critical_mwh_yr": 15.64,
+  "scarcity_hours_per_day": 2.89,
+  "peak_net_demand_in_scarcity_kw": 623.9,
+  "peak_import_in_scarcity_kw": 193.0,
+  "peak_shaved_kw": 430.9,
+  "battery_throughput_efc_yr": 280.0,
+  "battery_equivalent_full_cycles_yr": 280.0,
+  "optimiser_invoked_share_pct": 51.14,
   "solver_failure_share_pct": 0.0,
-  "gini_mean": 0.3,
-  "gini_p95": 0.427,
-  "gini_max": 0.469,
+  "gini_mean": 0.302,
+  "gini_p95": 0.363,
+  "gini_max": 0.457,
   "share_never_curtailed_pct": 6.5,
   "capex_inr": 3727000,
   "capex_inr_per_connection": 8667,
-  "voll_avoided_inr_yr": 5301086,
-  "gini_mean_steady": 0.298,
-  "gini_p95_steady": 0.428,
-  "gini_max_steady": 0.469,
-  "gini_within_limit_pct": 32.8,
-  "ledger_gini_mean": 0.2992728237706021,
-  "ledger_gini_p95": 0.42711207876476975,
-  "ledger_gini_max": 0.5883587790695657,
-  "ledger_burden_share_mean_pct": 5.448906647264227,
-  "ledger_burden_share_max_pct": 23.44455807569141,
-  "ledger_eligible_participants": 401,
-  "ledger_curtailed_kwh_mean": 4.981562923429596,
-  "ledger_curtailed_kwh_max": 31.70845662154966,
-  "control_gini_mean_steady": 0.524,
-  "control_gini_p95_steady": 0.645,
-  "control_gini_within_limit_pct": 0.0,
-  "control_burden_share_max_pct": 26.3,
-  "control_full_outage_h_per_day": 0.002,
-  "control_unserved_critical_mwh_yr": 2.36,
-  "control_curtailed_kwh_max": 46.1,
-  "fairness_cost_outage_h_per_day": 0.0,
-  "fairness_cost_unserved_mwh_yr": 0.0
+  "voll_avoided_inr_yr": 4697182,
+  "shed_hours_per_day": 1.66,
+  "shed_base_unserved_critical_mwh_yr": 29.07,
+  "shed_setu_unserved_critical_mwh_yr": 4.04,
+  "cap_hours_per_day": 1.23,
+  "cap_base_unserved_critical_mwh_yr": 13.81,
+  "cap_setu_unserved_critical_mwh_yr": 0.0,
+  "normal_hours_per_day": 21.11,
+  "normal_base_unserved_critical_mwh_yr": 10.6,
+  "normal_setu_unserved_critical_mwh_yr": 0.0,
+  "air_conditioner_excursion_degh_mean_setu": 1989.84,
+  "air_conditioner_excursion_degh_mean_base": 6020.67,
+  "air_conditioner_excursion_degh_p95_setu": 3804.8,
+  "refrigerator_excursion_degh_mean_setu": 1125.43,
+  "refrigerator_excursion_degh_mean_base": 19822.72,
+  "refrigerator_excursion_degh_p95_setu": 1601.47,
+  "water_heater_excursion_degh_mean_setu": 2175.67,
+  "water_heater_excursion_degh_mean_base": 18623.63,
+  "water_heater_excursion_degh_p95_setu": 4183.3,
+  "forecast_1h_coverage_raw_pct": 80.1,
+  "forecast_1h_coverage_conformal_pct": 85.0,
+  "forecast_nominal_coverage_pct": 80.0,
+  "voltage_samples": 5647,
+  "v_min_p1_setu_pu": 0.9527,
+  "v_min_p1_base_pu": 0.9474,
+  "undervoltage_sample_share_setu_pct": 0.0,
+  "undervoltage_sample_share_base_pct": 0.14,
+  "undervoltage_conn_hours_setu_yr": 0,
+  "undervoltage_conn_hours_base_yr": 64,
+  "battery_rainflow_efc_yr": 297.3,
+  "battery_fade_per_year_pct": 4.701,
+  "battery_projected_life_years": 4.3,
+  "battery_mean_cycle_depth": 0.6894,
+  "final_cycling_weight_inr_per_kwh": 1.496,
+  "gini_mean_steady": 0.297,
+  "gini_p95_steady": 0.325,
+  "gini_max_steady": 0.342,
+  "gini_within_limit_pct": 0.0,
+  "ledger_gini_mean": 0.30163031966996906,
+  "ledger_gini_p95": 0.36333777019243585,
+  "ledger_gini_max": 0.5067377488648674,
+  "ledger_burden_share_mean_pct": 12.472993213241018,
+  "ledger_burden_share_max_pct": 29.256737267143716,
+  "ledger_eligible_participants": 398,
+  "ledger_curtailed_kwh_mean": 11.508147543090265,
+  "ledger_curtailed_kwh_max": 64.97553887326687,
+  "forecast_refits": [
+    {
+      "g": 1344,
+      "n_train": 2968,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.911,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.626,
+      "flexible_adjust_kw": [
+        2.06,
+        2.09,
+        2.06
+      ]
+    },
+    {
+      "g": 2016,
+      "n_train": 5656,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.832,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.753,
+      "flexible_adjust_kw": [
+        0.31,
+        0.68,
+        0.8
+      ]
+    },
+    {
+      "g": 2688,
+      "n_train": 8344,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.838,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.792,
+      "flexible_adjust_kw": [
+        -0.01,
+        0.21,
+        0.28
+      ]
+    },
+    {
+      "g": 3360,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.848,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.779,
+      "flexible_adjust_kw": [
+        0.22,
+        0.26,
+        0.26
+      ]
+    },
+    {
+      "g": 4032,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.845,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.656,
+      "flexible_adjust_kw": [
+        1.5,
+        1.84,
+        2.27
+      ]
+    },
+    {
+      "g": 4704,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.855,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.709,
+      "flexible_adjust_kw": [
+        0.89,
+        1.17,
+        1.45
+      ]
+    },
+    {
+      "g": 5376,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.822,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.753,
+      "flexible_adjust_kw": [
+        0.69,
+        0.89,
+        1.05
+      ]
+    },
+    {
+      "g": 6048,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.746,
+      "critical_adjust_kw": [
+        0.0,
+        0.07,
+        0.07
+      ],
+      "flexible_raw_cov": 0.766,
+      "flexible_adjust_kw": [
+        0.51,
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "g": 6720,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.868,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.729,
+      "flexible_adjust_kw": [
+        1.12,
+        0.91,
+        1.39
+      ]
+    },
+    {
+      "g": 7392,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.869,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.675,
+      "flexible_adjust_kw": [
+        1.75,
+        3.17,
+        3.38
+      ]
+    },
+    {
+      "g": 8064,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.757,
+      "critical_adjust_kw": [
+        0.0,
+        0.11,
+        0.11
+      ],
+      "flexible_raw_cov": 0.672,
+      "flexible_adjust_kw": [
+        2.13,
+        3.4,
+        4.79
+      ]
+    },
+    {
+      "g": 8736,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.825,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.667,
+      "flexible_adjust_kw": [
+        1.19,
+        2.26,
+        2.64
+      ]
+    },
+    {
+      "g": 9408,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.84,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.748,
+      "flexible_adjust_kw": [
+        0.45,
+        1.38,
+        2.03
+      ]
+    },
+    {
+      "g": 10080,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.893,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.813,
+      "flexible_adjust_kw": [
+        0.07,
+        -0.14,
+        -0.45
+      ]
+    },
+    {
+      "g": 10752,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.842,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.711,
+      "flexible_adjust_kw": [
+        1.89,
+        1.21,
+        1.8
+      ]
+    },
+    {
+      "g": 11424,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.822,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.683,
+      "flexible_adjust_kw": [
+        3.62,
+        3.86,
+        2.35
+      ]
+    },
+    {
+      "g": 12096,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.867,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.686,
+      "flexible_adjust_kw": [
+        1.99,
+        2.46,
+        3.02
+      ]
+    },
+    {
+      "g": 12768,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.865,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.634,
+      "flexible_adjust_kw": [
+        2.41,
+        3.19,
+        3.49
+      ]
+    },
+    {
+      "g": 13440,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.866,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.757,
+      "flexible_adjust_kw": [
+        0.45,
+        0.53,
+        0.53
+      ]
+    },
+    {
+      "g": 14112,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.882,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.691,
+      "flexible_adjust_kw": [
+        1.46,
+        2.78,
+        3.99
+      ]
+    },
+    {
+      "g": 14784,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.896,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.792,
+      "flexible_adjust_kw": [
+        -0.19,
+        0.23,
+        0.2
+      ]
+    },
+    {
+      "g": 15456,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.895,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.596,
+      "flexible_adjust_kw": [
+        5.89,
+        7.35,
+        12.46
+      ]
+    },
+    {
+      "g": 16128,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.89,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.678,
+      "flexible_adjust_kw": [
+        1.73,
+        2.3,
+        2.3
+      ]
+    },
+    {
+      "g": 16800,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.876,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.672,
+      "flexible_adjust_kw": [
+        2.39,
+        2.38,
+        2.22
+      ]
+    },
+    {
+      "g": 17472,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.875,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.667,
+      "flexible_adjust_kw": [
+        2.12,
+        2.72,
+        3.42
+      ]
+    },
+    {
+      "g": 18144,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.88,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.746,
+      "flexible_adjust_kw": [
+        1.05,
+        1.16,
+        0.61
+      ]
+    },
+    {
+      "g": 18816,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.901,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.681,
+      "flexible_adjust_kw": [
+        1.69,
+        2.41,
+        3.25
+      ]
+    },
+    {
+      "g": 19488,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.878,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.624,
+      "flexible_adjust_kw": [
+        2.37,
+        2.89,
+        3.81
+      ]
+    },
+    {
+      "g": 20160,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.91,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.725,
+      "flexible_adjust_kw": [
+        0.63,
+        1.09,
+        1.31
+      ]
+    },
+    {
+      "g": 20832,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.893,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.679,
+      "flexible_adjust_kw": [
+        1.04,
+        1.56,
+        2.05
+      ]
+    },
+    {
+      "g": 21504,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.871,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.661,
+      "flexible_adjust_kw": [
+        1.4,
+        2.57,
+        4.27
+      ]
+    },
+    {
+      "g": 22176,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.882,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.623,
+      "flexible_adjust_kw": [
+        2.05,
+        2.95,
+        4.16
+      ]
+    },
+    {
+      "g": 22848,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.891,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.684,
+      "flexible_adjust_kw": [
+        3.01,
+        4.22,
+        4.06
+      ]
+    },
+    {
+      "g": 23520,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.831,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.797,
+      "flexible_adjust_kw": [
+        0.08,
+        -0.01,
+        0.17
+      ]
+    },
+    {
+      "g": 24192,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.875,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.769,
+      "flexible_adjust_kw": [
+        0.04,
+        0.73,
+        1.27
+      ]
+    },
+    {
+      "g": 24864,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.9,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.652,
+      "flexible_adjust_kw": [
+        3.68,
+        2.95,
+        2.97
+      ]
+    },
+    {
+      "g": 25536,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.901,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.77,
+      "flexible_adjust_kw": [
+        0.23,
+        0.3,
+        0.37
+      ]
+    },
+    {
+      "g": 26208,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.873,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.694,
+      "flexible_adjust_kw": [
+        1.46,
+        1.63,
+        1.87
+      ]
+    },
+    {
+      "g": 26880,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.883,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.775,
+      "flexible_adjust_kw": [
+        0.19,
+        0.59,
+        0.43
+      ]
+    },
+    {
+      "g": 27552,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.879,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.715,
+      "flexible_adjust_kw": [
+        0.5,
+        1.49,
+        3.6
+      ]
+    },
+    {
+      "g": 28224,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.895,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.674,
+      "flexible_adjust_kw": [
+        1.7,
+        3.36,
+        3.59
+      ]
+    },
+    {
+      "g": 28896,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.883,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.743,
+      "flexible_adjust_kw": [
+        0.69,
+        0.9,
+        0.79
+      ]
+    },
+    {
+      "g": 29568,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.847,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.667,
+      "flexible_adjust_kw": [
+        2.13,
+        2.53,
+        2.58
+      ]
+    },
+    {
+      "g": 30240,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.869,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.736,
+      "flexible_adjust_kw": [
+        0.97,
+        1.34,
+        1.77
+      ]
+    },
+    {
+      "g": 30912,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.912,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.711,
+      "flexible_adjust_kw": [
+        0.71,
+        1.61,
+        2.07
+      ]
+    },
+    {
+      "g": 31584,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.895,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.778,
+      "flexible_adjust_kw": [
+        0.18,
+        0.39,
+        0.53
+      ]
+    },
+    {
+      "g": 32256,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.885,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.687,
+      "flexible_adjust_kw": [
+        1.58,
+        2.33,
+        3.12
+      ]
+    },
+    {
+      "g": 32928,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.92,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.747,
+      "flexible_adjust_kw": [
+        0.98,
+        0.91,
+        0.63
+      ]
+    },
+    {
+      "g": 33600,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.91,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.689,
+      "flexible_adjust_kw": [
+        1.0,
+        1.57,
+        1.78
+      ]
+    },
+    {
+      "g": 34272,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.914,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.773,
+      "flexible_adjust_kw": [
+        0.11,
+        0.31,
+        0.65
+      ]
+    },
+    {
+      "g": 34944,
+      "n_train": 9128,
+      "n_cal": 2888,
+      "critical_raw_cov": 0.902,
+      "critical_adjust_kw": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flexible_raw_cov": 0.658,
+      "flexible_adjust_kw": [
+        1.91,
+        4.33,
+        4.33
+      ]
+    }
+  ],
+  "control_gini_mean_steady": 0.387,
+  "control_gini_p95_steady": 0.437,
+  "control_burden_share_max_pct": 40.8,
+  "control_full_outage_h_per_day": 0.328,
+  "fairness_cost_outage_h_per_day": 0.008,
+  "control_unserved_critical_mwh_yr": 3.96,
+  "fairness_cost_unserved_mwh_yr": 0.08,
+  "control_gini_within_limit_pct": 0.0
 }

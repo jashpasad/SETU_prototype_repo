@@ -140,3 +140,40 @@ class FairnessLedger:
             "curtailed_kwh_mean": float(self.cumulative_kwh.mean()),
             "curtailed_kwh_max": float(self.cumulative_kwh.max()),
         }
+
+
+def priority_order(burden_share: np.ndarray, flex_kw: np.ndarray,
+                   enforce_fairness: bool, tiebreak: np.ndarray) -> np.ndarray:
+    """Order in which connections are asked to curtail.
+
+    Fair: lowest burden share first, so the allocator chases the quantity the
+    published metric reports. Control: largest flexible load first - the
+    cheapest place to find kilowatts, and what an unconstrained operator
+    would do.
+    """
+    if enforce_fairness:
+        return np.lexsort((tiebreak, burden_share))
+    return np.lexsort((tiebreak, -flex_kw))
+
+
+def allocate_binary(target_kw: float, flex_kw: np.ndarray,
+                    curtailable: np.ndarray, order: np.ndarray,
+                    already_open: np.ndarray | None = None) -> np.ndarray:
+    """Open whole flexible circuits, in priority order, until target is met.
+
+    v1 water-filled fractional kilowatts across connections. Each connection
+    has ONE relay on its flexible circuit, so a connection is either curtailed
+    in full or not at all; the last circuit opened overshoots the target by
+    at most its own load.
+    """
+    n = flex_kw.size
+    open_ = np.zeros(n, dtype=bool) if already_open is None else already_open.copy()
+    if target_kw <= 1e-9:
+        return open_
+    cand = order[curtailable[order] & ~open_[order] & (flex_kw[order] > 1e-6)]
+    if cand.size == 0:
+        return open_
+    cum = np.cumsum(flex_kw[cand])
+    k = int(np.searchsorted(cum, target_kw - 1e-9)) + 1
+    open_[cand[:k]] = True
+    return open_

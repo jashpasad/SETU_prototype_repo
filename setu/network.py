@@ -45,7 +45,8 @@ class LVFeeder:
     """Radial, unbalanced, four-wire LV feeder fed from one DT."""
 
     def __init__(self, n_connections: int, rng: np.random.Generator,
-                 n_laterals: int = 4, poles_per_lateral: int = 8):
+                 n_laterals: int = 4, poles_per_lateral: int = 8,
+                 span_km: tuple = (0.030, 0.055)):
         self.rng = rng
         self.n_conn = n_connections
         self.n_lat = n_laterals
@@ -65,7 +66,7 @@ class LVFeeder:
                 self.parent[node] = prev
                 # first span off the transformer is heavier main cable
                 self.seg_type[node] = "main" if p < 2 else "lateral"
-                self.seg_len_km[node] = rng.uniform(0.030, 0.055)
+                self.seg_len_km[node] = rng.uniform(*span_km)
                 prev = node
                 node += 1
 
@@ -205,6 +206,65 @@ class LVFeeder:
             "dv_per_kw_injected": float(dv_dinject),
             "losses_kw": base["losses_kw"],
         }
+
+    # ------------------------------------------------------------------
+    def _common_path(self):
+        """R and X of the path shared by each pair of nodes back to the DT.
+
+        Under the LinDistFlow approximation the voltage drop at node k caused
+        by load at node j on the same phase is (R_kj P + X_kj Q) / V^2, where
+        R_kj is the resistance common to both paths. Computed once."""
+        if hasattr(self, "_Rc"):
+            return self._Rc, self._Xc
+        anc = []
+        for i in range(self.n_nodes):
+            path, j = set(), i
+            while j != 0:
+                path.add(j)
+                j = self.parent[j]
+            anc.append(path)
+        Rc = np.zeros((self.n_nodes, self.n_nodes))
+        Xc = np.zeros_like(Rc)
+        for a in range(self.n_nodes):
+            for b in range(a, self.n_nodes):
+                common = list(anc[a] & anc[b])
+                Rc[a, b] = Rc[b, a] = self.R[common].sum() if common else 0.0
+                Xc[a, b] = Xc[b, a] = self.X[common].sum() if common else 0.0
+        self._Rc, self._Xc = Rc, Xc
+        return Rc, Xc
+
+    def conn_sensitivity(self, base: dict, pf: float = 0.92) -> np.ndarray:
+        """pu rise at the WORST premises per kW removed at each connection.
+
+        Linearised (LinDistFlow) around the operating point in `base`, a
+        result of solve(). Only connections on the worst premises' phase
+        relieve it - a per-phase effect the single-bus model cannot see, and
+        the reason WHERE SETU curtails matters as much as how much."""
+        Rc, Xc = self._common_path()
+        k = int(np.argmin(base["v_conn_pu"]))
+        nk, ph = self.conn_node[k], self.conn_phase[k]
+        tanp = np.tan(np.arccos(pf))
+        r = Rc[self.conn_node, nk] + self.tx_R
+        x = Xc[self.conn_node, nk] + self.tx_X
+        s = (r + x * tanp) * 1000.0 / V_BASE ** 2
+        s = np.where(self.conn_phase == ph, s, 0.0)
+        s[k] += (self.service_R[k] + self.service_X[k] * tanp) * 1000.0 / V_BASE ** 2
+        return s
+
+    def inject_sensitivity(self) -> float:
+        """pu rise at any premises per kW injected at the DT bus, split
+        equally across phases at unity power factor: it relieves only the
+        transformer drop."""
+        return float(self.tx_R / 3.0 * 1000.0 / V_BASE ** 2)
+
+    def location_groups(self, n_groups: int) -> np.ndarray:
+        """Multicast groups by position: each lateral cut into segments from
+        the transformer outward, so a group is a physical street section."""
+        per_lat = max(1, n_groups // self.n_lat)
+        lateral = (self.conn_node - 1) // self.n_pole
+        pole = (self.conn_node - 1) % self.n_pole
+        seg = np.minimum(pole * per_lat // self.n_pole, per_lat - 1)
+        return (lateral * per_lat + seg).astype(int)
 
     # ------------------------------------------------------------------
     def describe(self) -> str:

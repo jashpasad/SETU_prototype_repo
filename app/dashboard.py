@@ -45,11 +45,17 @@ def load():
     c = {}
     if (RESULTS / "traces_control.npz").exists():
         c = dict(np.load(RESULTS / "traces_control.npz"))
-    return s, t, c
+    lad = {}
+    if (RESULTS / "ladder.json").exists():
+        lad = json.loads((RESULTS / "ladder.json").read_text())
+    ex = {}
+    if (RESULTS / "experiments.json").exists():
+        ex = json.loads((RESULTS / "experiments.json").read_text())
+    return s, t, c, lad, ex
 
 
 try:
-    S, T, C = load()
+    S, T, C, L, X = load()
 except FileNotFoundError:
     st.error("No results found. Run `python scripts/run_year.py` first.")
     st.stop()
@@ -73,8 +79,9 @@ right.markdown(
     f"<span class='tag' style='background:{GREEN};color:#0B1220'>SIMULATION · 365 DAYS</span>"
     f"</div>", unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(
-    ["Reliability", "Evening replay", "Fairness ledger", "Method & economics"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    ["Reliability", "Evening replay", "Fairness ledger", "Method & economics",
+     "How honest is this?"])
 
 # ------------------------------------------------------------- reliability
 with tab1:
@@ -112,20 +119,30 @@ with tab1:
         legend=dict(orientation="h", y=-0.18))
     a.plotly_chart(fig, use_container_width=True)
 
-    b.markdown("#### How the residual is served")
+    b.markdown("#### Where the residual comes from")
     b.markdown(
-        f"""SETU almost never loses critical supply outright
-({S['setu_full_outage_h_per_day']} h/day). Instead, for
-**{S['setu_any_shortfall_h_per_day']} h/day** the optimiser **rations** —
-holding an average shortfall of **{S['mean_shortfall_when_rationing_pct']}%**
-across the critical tier rather than disconnecting it.
+        f"""Two kinds of scarcity behave very differently.
 
-That is graceful degradation, not an outage: lights and fans dim in duty
-cycle instead of a neighbourhood going dark. The baseline has no equivalent
-state — the breaker is open or closed.""")
-    b.metric("Flexible energy deferred (recovered off-peak later)",
+**Partial caps** — the DISCOM cuts the feeder's import, but some supply
+remains. SETU curtails flexible load and the critical tier is served:
+**{S.get('cap_setu_unserved_critical_mwh_yr', '—')} MWh/yr** unserved, against
+**{S.get('cap_base_unserved_critical_mwh_yr', '—')} MWh/yr** with binary control.
+
+**Total sheds** — upstream supply is lost and the feeder runs as an island on
+the {int(S.get('battery_kwh', 250))} kWh battery. Battery energy is the binding
+constraint: the tail of long sheds still goes dark —
+**{S.get('shed_setu_unserved_critical_mwh_yr', '—')} MWh/yr** unserved against
+**{S.get('shed_base_unserved_critical_mwh_yr', '—')} MWh/yr**, and
+**{S['setu_full_outage_h_per_day']} h/day** of full outage against
+{S['baseline_outage_h_per_day']} h/day.""")
+    b.metric("Flexible energy deferred",
              f"{S['flexible_energy_deferred_mwh_yr']} MWh/yr",
              f"{S['deferred_share_of_flexible_pct']}% of flexible load")
+    b.caption(f"Pump, charger and machinery energy is paid back after the "
+              f"event ({S.get('deferrable_recovered_mwh_yr', '—')} MWh/yr "
+              f"recovered, {S.get('deferrable_lapsed_mwh_yr', '—')} lapsed). "
+              f"Desert-cooler comfort is lost, not deferred "
+              f"({S.get('comfort_energy_lost_mwh_yr', '—')} MWh/yr).")
 
 # ----------------------------------------------------------- evening replay
 with tab2:
@@ -182,7 +199,8 @@ with tab2:
 # ---------------------------------------------------------- fairness ledger
 with tab3:
     c = st.columns(4)
-    kpi(c[0], f"{S['gini_mean_steady']}", "Curtailment Gini, SETU (target ≤ 0.25)", GREEN)
+    kpi(c[0], f"{S['gini_mean_steady']}", "Curtailment Gini, SETU (target ≤ 0.25)",
+        GREEN if S["gini_mean_steady"] <= 0.25 else AMBER)
     kpi(c[1], f"{S.get('control_gini_mean_steady', '—')}",
         "Gini with fairness constraint OFF (control)", CORAL)
     kpi(c[2], f"{S['ledger_burden_share_mean_pct']:.1f}%",
@@ -235,15 +253,19 @@ with tab4:
     a.markdown("#### Method")
     a.markdown(f"""
 - **{S['days_simulated']} days** at 15-minute resolution, {S['connections']} connections
-- Load synthesised **bottom-up from appliances**, each tagged critical or flexible
+- Load synthesised **bottom-up from appliances**; ACs, fridges and geysers
+  are **thermal models** with comfort limits, so cold load pickup is emergent
 - {S['total_pv_kwp']} kWp of rooftop PV with a daily cloud index and clear-sky geometry
-- Scarcity events generated stochastically; the **same realisation** drives both
-  baseline and SETU, so the comparison is like-for-like
-- Forecast: gradient-boosted **quantile regression** (P10/P50/P90) on feeder net load
-- Dispatch: **rolling-horizon MPC** (6 h, CVXPY + CLARABEL), re-solved every 15 min
-- Optimiser invoked on **{S['optimiser_invoked_share_pct']}%** of steps — only when a
-  deficit is within the horizon; a deterministic rule runs the rest of the time
-- Solver failures: **{S['solver_failure_share_pct']}%**
+- The **same realisation** drives baseline and SETU; each has its own plant
+- The controller **does not see the future**: it observes the import limit
+  now and samples outages from a prior learned from outage history
+- Forecast: rolling **quantile GBM**, conformally calibrated
+  ({S.get('forecast_1h_coverage_raw_pct', '—')}% → {S.get('forecast_1h_coverage_conformal_pct', '—')}%
+  coverage of a nominal 80% band)
+- Dispatch: **two-stage stochastic program** with CVaR over reduced scenarios,
+  re-solved every 15 min; every outcome measured on the plant, not the plan
+- Optimiser invoked on **{S['optimiser_invoked_share_pct']}%** of steps; a
+  deterministic rule runs the rest. Solver failures: **{S['solver_failure_share_pct']}%**
 """)
     b.markdown("#### Prototype economics (per feeder)")
     b.markdown(f"""
@@ -252,12 +274,48 @@ with tab4:
 | Capex | ₹{S['capex_inr']:,} |
 | Capex per connection | ₹{S['capex_inr_per_connection']:,} |
 | Value of lost load avoided | ₹{S['voll_avoided_inr_yr']:,}/yr |
-| Battery equivalent full cycles | {S['battery_equivalent_full_cycles_yr']}/yr |
+| Battery throughput cycles | {S['battery_equivalent_full_cycles_yr']}/yr |
+| Battery projected life (rainflow) | {S.get('battery_projected_life_years', '—')} years |
 | Peak import shaved in scarcity | {S['peak_shaved_kw']} kW |
 """)
     b.caption("Value of lost load valued at ₹95/kWh residential — the "
               "conservative end of published Indian VoLL estimates. Deferred "
-              "flexible energy is recovered off-peak and is NOT valued as loss.")
+              "pump and charger energy is paid back and is NOT valued as loss.")
 
     with st.expander("Full results JSON"):
         st.json(S)
+
+# ------------------------------------------------------ honesty / ablation
+with tab5:
+    st.markdown("#### Every correction, measured")
+    st.markdown(
+        "The first version of this simulation flattered itself: the controller "
+        "could see outages six hours ahead, the plan was reported as the "
+        "outcome, curtailed energy vanished and two appliance models were "
+        "physically wrong. Each rung below switches on one correction, on the "
+        "same realisation, so its effect is measured rather than asserted.")
+    if L:
+        keys = list(L.keys())
+        fig = go.Figure()
+        fig.add_bar(x=keys, y=[L[k]["setu_unserved_critical_mwh_yr"] for k in keys],
+                    marker_color=AMBER, name="SETU unserved critical (MWh/yr)",
+                    text=[f"{L[k]['setu_unserved_critical_mwh_yr']:.2f}" for k in keys],
+                    textposition="outside")
+        fig.update_layout(height=360, template="plotly_dark",
+                          paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                          margin=dict(l=10, r=10, t=36, b=10),
+                          title="Unserved critical energy under SETU, by rung")
+        st.plotly_chart(fig, use_container_width=True)
+        rows = "| Rung | Change | Baseline MWh/yr | SETU MWh/yr | Reduction | Full outage h/day | Gini |\n|---|---|---|---|---|---|---|\n"
+        for k in keys:
+            r = L[k]
+            rows += (f"| {k} | {r['description']} | {r['baseline_unserved_critical_mwh_yr']} | "
+                     f"{r['setu_unserved_critical_mwh_yr']} | {r['unserved_critical_energy_reduction_pct']}% | "
+                     f"{r['setu_full_outage_h_per_day']} | {r['gini_mean']} |\n")
+        st.markdown(rows)
+    if X.get("_seed_aggregate"):
+        st.markdown("#### Five independent realisations")
+        agg = X["_seed_aggregate"]
+        st.markdown("| Metric | Mean | SD | Range |\n|---|---|---|---|\n" + "".join(
+            f"| {k} | {v['mean']} | {v['sd']} | {v['min']} – {v['max']} |\n"
+            for k, v in agg.items()))

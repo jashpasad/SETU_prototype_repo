@@ -24,7 +24,10 @@ from __future__ import annotations
 
 import numpy as np
 
-# LFP stress-model coefficients
+# Stress-model coefficients as published by Xu et al. (2018), who fitted
+# them to lithium manganese oxide (LMO) cell data. They are applied here to
+# the community battery as an approximation; an LFP-specific fit would show
+# lower cycle fade, so the lifetimes reported are on the conservative side.
 K_D1, K_D2, K_D3 = 1.4e5, -5.01e-1, -1.23e5
 K_SIGMA, SIGMA_REF = 1.04, 0.5
 K_T, T_REF_K = 6.93e-2, 298.15
