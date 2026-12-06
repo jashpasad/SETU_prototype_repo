@@ -92,8 +92,11 @@ with tab1:
         "Unserved critical energy vs baseline", AMBER)
     kpi(c[2], f"{S['baseline_outage_h_per_day']} → {S['setu_full_outage_h_per_day']}",
         "Full outage hours per day", TEAL)
-    kpi(c[3], f"{S['peak_shaved_kw']} kW",
-        "Peak import shaved during scarcity", MAUVE)
+    # Not "peak shaved": during scarcity the baseline breaker is open, so its
+    # peak is demand waiting behind it, not import that SETU avoided.
+    kpi(c[3], f"{S['baseline_unserved_critical_mwh_yr']} → "
+              f"{S['setu_unserved_critical_mwh_yr']}",
+        "Unserved critical energy, MWh/yr", MAUVE)
 
     st.write("")
     a, b = st.columns([3, 2])
@@ -117,7 +120,7 @@ with tab1:
         margin=dict(l=10, r=10, t=36, b=10),
         title="Unserved critical energy by month (MWh)",
         legend=dict(orientation="h", y=-0.18))
-    a.plotly_chart(fig, use_container_width=True)
+    a.plotly_chart(fig, width="stretch")
 
     b.markdown("#### Where the residual comes from")
     b.markdown(
@@ -175,8 +178,8 @@ with tab2:
                     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                     margin=dict(l=10, r=10, t=36, b=10),
                     title=f"Day {d} · feeder power (kW) by hour",
-                    xaxis_title="hour", legend=dict(orientation="h", y=-0.2))
-    st.plotly_chart(f, use_container_width=True)
+                    xaxis_title="hour", legend=dict(orientation="h", y=-0.28))
+    st.plotly_chart(f, width="stretch")
 
     g = go.Figure()
     g.add_scatter(x=t, y=soc, name="State of charge",
@@ -187,7 +190,7 @@ with tab2:
                     margin=dict(l=10, r=10, t=34, b=10),
                     title="Community battery state of charge (kWh)",
                     xaxis_title="hour", showlegend=False)
-    st.plotly_chart(g, use_container_width=True)
+    st.plotly_chart(g, width="stretch")
 
     shed = lim < 1e-6
     c = st.columns(4)
@@ -213,7 +216,7 @@ with tab3:
 
     fig = go.Figure()
     fig.add_scatter(y=T["daily_gini"], name="Fairness constraint ON",
-                    line=dict(color=GREEN, width=2))
+                    line=dict(color=TEAL, width=2))
     if "daily_gini" in C:
         fig.add_scatter(y=C["daily_gini"], name="Control — constraint OFF",
                         line=dict(color=CORAL, width=2))
@@ -224,11 +227,11 @@ with tab3:
                       margin=dict(l=10, r=10, t=36, b=10),
                       title="Rolling 30-day curtailment Gini",
                       xaxis_title="day", legend=dict(orientation="h", y=-0.2))
-    a.plotly_chart(fig, use_container_width=True)
+    a.plotly_chart(fig, width="stretch")
 
     h = go.Figure()
     h.add_histogram(x=T["burden_share"] * 100, nbinsx=34, name="Fairness ON",
-                    marker_color=GREEN, opacity=0.78)
+                    marker_color=TEAL, opacity=0.78)
     if "burden_share" in C:
         h.add_histogram(x=C["burden_share"] * 100, nbinsx=34, name="Control",
                         marker_color=CORAL, opacity=0.6)
@@ -238,14 +241,17 @@ with tab3:
                     title="Distribution of burden share across participants (%)",
                     xaxis_title="% of own flexible energy curtailed",
                     legend=dict(orientation="h", y=-0.2))
-    b.plotly_chart(h, use_container_width=True)
+    b.plotly_chart(h, width="stretch")
 
     st.info(
         "Fairness is measured as **burden share** — the fraction of a "
-        "connection's own deferrable energy that SETU has taken — not absolute "
-        "kWh. Absolute kWh across connections with very different deferrable "
-        "capacity is unequal by construction. The constraint is published "
-        "monthly to members as the cooperative's accountability metric.")
+        "connection's own fresh flexible demand that SETU has curtailed — not "
+        "absolute kWh, which is unequal by construction across connections "
+        "with very different flexible load. Paid-back deferred energy is left "
+        "out of both sides so curtailment cannot dilute its own burden. The "
+        "fairness constraint narrows the gap but does not reach the 0.25 "
+        "target. The ledger is published monthly to members as the "
+        "accountability metric.")
 
 # ------------------------------------------------------- method & economics
 with tab4:
@@ -276,7 +282,7 @@ with tab4:
 | Value of lost load avoided | ₹{S['voll_avoided_inr_yr']:,}/yr |
 | Battery throughput cycles | {S['battery_equivalent_full_cycles_yr']}/yr |
 | Battery projected life (rainflow) | {S.get('battery_projected_life_years', '—')} years |
-| Peak import shaved in scarcity | {S['peak_shaved_kw']} kW |
+| Peak import in scarcity (SETU) | {S['peak_import_in_scarcity_kw']} kW |
 """)
     b.caption("Value of lost load valued at ₹95/kWh residential — the "
               "conservative end of published Indian VoLL estimates. Deferred "
@@ -305,7 +311,7 @@ with tab5:
                           paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                           margin=dict(l=10, r=10, t=36, b=10),
                           title="Unserved critical energy under SETU, by rung")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         rows = "| Rung | Change | Baseline MWh/yr | SETU MWh/yr | Reduction | Full outage h/day | Gini |\n|---|---|---|---|---|---|---|\n"
         for k in keys:
             r = L[k]
@@ -316,6 +322,16 @@ with tab5:
     if X.get("_seed_aggregate"):
         st.markdown("#### Five independent realisations")
         agg = X["_seed_aggregate"]
+        names = {
+            "setu_unserved_critical_mwh_yr": "Unserved critical energy, SETU (MWh/yr)",
+            "baseline_unserved_critical_mwh_yr": "Unserved critical energy, baseline (MWh/yr)",
+            "unserved_critical_energy_reduction_pct": "Reduction (%)",
+            "critical_energy_availability_pct": "Critical-supply availability, SETU (%)",
+            "baseline_critical_energy_availability_pct": "Critical-supply availability, baseline (%)",
+            "setu_full_outage_h_per_day": "Full outage, SETU (h/day)",
+            "baseline_outage_h_per_day": "Full outage, baseline (h/day)",
+            "gini_mean_steady": "Curtailment Gini, steady state",
+            "deferred_share_of_flexible_pct": "Flexible energy curtailed (%)"}
         st.markdown("| Metric | Mean | SD | Range |\n|---|---|---|---|\n" + "".join(
-            f"| {k} | {v['mean']} | {v['sd']} | {v['min']} – {v['max']} |\n"
+            f"| {names.get(k, k)} | {v['mean']} | {v['sd']} | {v['min']} – {v['max']} |\n"
             for k, v in agg.items()))

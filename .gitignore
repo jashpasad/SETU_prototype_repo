@@ -6,3 +6,6 @@ __pycache__/
 # local project notes, not published
 CLAUDE.md
 .DS_Store
+
+# upload bundle, rebuilt from docs/screenshots
+docs/submission/SETU_screenshots.zip

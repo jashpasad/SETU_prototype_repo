@@ -59,8 +59,10 @@ scripts/
   experiments.py       seeds and sensitivities -> experiments.json
   validate_advanced.py module-level validation -> docs/validation_output.txt
   report.py            writes the results tables below from results/*.json
+  build_deck.py        builds the deck and architecture diagram from results/*.json
 app/dashboard.py       Streamlit operator console (5 tabs)
 docs/iteration_log.md  every criticism of the model and what it changed
+docs/submission/       deck (PDF), architecture diagram, form answers
 ```
 
 ## Results
@@ -210,6 +212,7 @@ python scripts/ladder.py                   # v1 -> v2 ablation ladder (parallel)
 python scripts/experiments.py              # seeds and sensitivities (parallel)
 python scripts/validate_advanced.py        # module validation
 python scripts/report.py                   # refresh the tables above
+python scripts/build_deck.py               # deck + diagram PDFs (needs playwright)
 
 streamlit run app/dashboard.py             # operator console
 ```
@@ -301,6 +304,14 @@ expected remaining duration of a two-hour-old event matches exactly.
 same curtailment from 10 groups to 15, onto groups that had carried 36% less,
 at zero cost in expected unserved energy. Below 0.91 pu the voltage constraint
 opens extra groups.
+
+## Submission materials
+
+- [Deck, 14 slides (PDF)](docs/submission/SETU_deck.pdf)
+- [Solution architecture (PDF)](docs/submission/SETU_architecture.pdf) ·
+  [PNG](docs/submission/SETU_architecture.png)
+- [Prototype-round form answers](docs/submission/form_answers.md)
+- [Operator console screenshots](docs/screenshots/)
 
 ## Limitations
 

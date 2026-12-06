@@ -1,0 +1,1974 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><title>SETU — Prototype round</title><style>
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #141B2E; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+       color: #E8ECF3; -webkit-print-color-adjust: exact; }
+.slide { width: 1920px; height: 1080px; padding: 84px 110px 70px;
+         position: relative; overflow: hidden; page-break-after: always;
+         background: #141B2E; display: flex; flex-direction: column; }
+.slide:last-child { page-break-after: auto; }
+.kicker { color: #F2A626; font-size: 22px; letter-spacing: .14em;
+          text-transform: uppercase; font-weight: 600; margin-bottom: 18px; }
+h1 { font-size: 54px; line-height: 1.12; margin: 0 0 34px; font-weight: 700;
+      max-width: 1600px; }
+h2 { font-size: 30px; margin: 0 0 14px; font-weight: 650; }
+p, li { font-size: 26px; line-height: 1.45; color: #CBD3E1; }
+ul { margin: 0; padding-left: 30px; } li { margin-bottom: 10px; }
+b, strong { color: #E8ECF3; }
+/* rows size to their content and sit centred in the space under the title,
+   so short cards do not become tall empty panels */
+.row { display: flex; gap: 40px; flex: 0 0 auto; margin: auto 0; }
+.col { flex: 1; min-width: 0; }
+.card { background: #1F2A47; border-radius: 14px; padding: 30px 34px; }
+.card p, .card li { font-size: 26px; }
+.hero { font-size: 92px; font-weight: 750; color: #E8ECF3; line-height: 1; }
+.hero small { font-size: 40px; color: #A9B2C3; font-weight: 500; }
+.label { font-size: 22px; color: #A9B2C3; margin-top: 12px; line-height: 1.35; }
+.amber { color: #F2A626; } .teal { color: #2196A8; } .coral { color: #D9584A; }
+.foot { position: absolute; left: 110px; right: 110px; bottom: 34px;
+        font-size: 16px; color: #7C869B; display: flex;
+        justify-content: space-between; }
+/* figures are sized in matplotlib to their slot (1 in = 96 px), so they are
+   never stretched: stretching scales the fonts with them */
+.chart svg { max-width: 100%; height: auto; display: block; }
+.diagram svg { width: 100%; height: 100%; max-height: 640px; }
+table { border-collapse: collapse; width: 100%; font-size: 22px; }
+td, th { padding: 12px 14px; border-bottom: 1px solid #2A3553; text-align: left;
+         color: #CBD3E1; }
+th { color: #A9B2C3; font-weight: 600; font-size: 19px; text-transform: uppercase;
+     letter-spacing: .06em; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; color: #E8ECF3; }
+.tag { display: inline-block; padding: 6px 14px; border-radius: 999px;
+       font-size: 18px; font-weight: 600; background: #2A3553; color: #E8ECF3; }
+</style></head><body>
+<div class="slide" style="justify-content:center">
+  <div class="kicker">Yuva Yodha Energy Tech Hackathon 2026 · Schneider Electric ·
+  Challenge 03 · Prototype round</div>
+  <div style="font-size:120px;font-weight:800;letter-spacing:-.02em">SETU</div>
+  <div style="font-size:46px;color:#F2A626;font-weight:600;margin:10px 0 30px">
+  Shed appliances, not neighbourhoods.</div>
+  <p style="font-size:30px;max-width:1300px">A reliability layer at the
+  distribution transformer that replaces binary feeder load shedding with
+  appliance-level curtailment, a shared battery and a fairness ledger.</p>
+  <p style="font-size:24px;color:#A9B2C3;margin-top:60px">Jash Bharat Pasad (lead) · Sanidhya Bhandari · Aditya Tater · Shreyas Purkar</p>
+  <p style="font-size:22px;color:#A9B2C3">github.com/jashpasad/SETU_prototype_repo</p>
+</div>
+<div class="slide">
+  <div class="kicker">The problem</div>
+  <h1>When supply falls short, a DISCOM can only open the breaker, and every
+  home on the feeder goes dark together</h1>
+  <div class="row">
+    <div class="col card">
+      <h2>Control is binary</h2>
+      <p>Facing a 30 kW deficit on a 220 kW transformer, the DISCOM cannot ask
+      for 30 kW. It disconnects all 220: lights, fans, phone charging and the
+      clinic fridge go with the pumps and air conditioners.</p>
+    </div>
+    <div class="col card">
+      <h2>Shortfalls are still common</h2>
+      <p>Rural India averaged <b>22.6 h/day</b> of supply in FY25, urban
+      <b>23.4 h</b>; several states were below <b>20 h</b> in rural areas in
+      FY24. Evening ramps on solar-heavy feeders make the gap sharper.</p>
+      <p style="font-size:17px;color:#7C869B">Sources: PIB, Ministry of Power (Feb 2025);
+      Rajya Sabha reply (FY24 state figures).</p>
+    </div>
+    <div class="col card">
+      <h2>On our stress-test feeder</h2>
+      <div class="hero">3.621<small> h/day</small></div>
+      <div class="label">of total critical-supply outage under binary control,
+      losing <b>53.48 MWh/yr</b> of critical
+      energy (2.89 scarcity hours a day, evening onset).</div>
+    </div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>2 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">The insight</div>
+  <h1>Only about 19% of a feeder's energy is critical. The rest
+  can wait minutes to hours</h1>
+  <div class="row">
+    <div class="col card">
+      <div class="hero" style="margin-bottom:22px">19<small>% of energy</small></div>
+      <h2 class="amber">Tier 0 · critical</h2>
+      <p>Lights, a fan, phone charging, TV, medical devices. On its own circuit,
+      never curtailed while the battery has energy.</p>
+    </div>
+    <div class="col card">
+      <div class="hero" style="margin-bottom:22px">81<small>% of energy</small></div>
+      <h2 class="teal">Flexible</h2>
+      <p>Air conditioners, geysers, fridge compressors, pumps, e-rickshaw
+      chargers, desert coolers. Thermal mass and tanks let them pause;
+      pump and charger energy is paid back after the event.</p>
+    </div>
+    <div class="col card">
+      <div class="hero" style="margin-bottom:22px">2<small> circuits</small></div>
+      <h2>So add resolution</h2>
+      <p>Split every connection into a critical and a flexible circuit, then
+      keep the feeder inside its import limit by opening flexible circuits and
+      discharging a shared battery, so the critical tier stays on.</p>
+    </div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>3 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">How SETU works</div>
+  <h1>A controller at the transformer plans under uncertainty and keeps
+  safety outside the optimiser</h1>
+  <div class="diagram" style="flex:1;min-height:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 760" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><defs><marker id="ah" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#8A93A6"/></marker></defs><rect x="0" y="0" width="300" height="450" rx="14" fill="#1F2A47" stroke="#2A3553" stroke-width="2"/><text x="22" y="40" font-size="24" font-weight="700" fill="#E8ECF3">Inputs</text><text x="22" y="76" font-size="19" fill="#A9B2C3">DT meter: feeder load,</text><text x="22" y="106" font-size="19" fill="#A9B2C3">PV, battery state</text><text x="22" y="136" font-size="19" fill="#A9B2C3"></text><text x="22" y="166" font-size="19" fill="#A9B2C3">DISCOM import limit</text><text x="22" y="196" font-size="19" fill="#A9B2C3">(observed now only)</text><text x="22" y="226" font-size="19" fill="#A9B2C3"></text><text x="22" y="256" font-size="19" fill="#A9B2C3">Smart-meter history</text><text x="22" y="286" font-size="19" fill="#A9B2C3">per connection</text><text x="22" y="316" font-size="19" fill="#A9B2C3"></text><text x="22" y="346" font-size="19" fill="#A9B2C3">Outage logs → prior</text><rect x="350" y="0" width="1000" height="450" rx="18" fill="none" stroke="#F2A626" stroke-width="2" stroke-dasharray="8 6"/><text x="372" y="34" font-size="22" font-weight="700" fill="#F2A626">SETU controller at the DT · re-solved every 15 minutes</text><rect x="372" y="62" width="220" height="200" rx="14" fill="#1F2A47" stroke="#2A3553" stroke-width="2"/><text x="394" y="102" font-size="24" font-weight="700" fill="#E8ECF3">Forecast</text><text x="394" y="138" font-size="19" fill="#A9B2C3">quantile GBM,</text><text x="394" y="168" font-size="19" fill="#A9B2C3">weekly refit,</text><text x="394" y="198" font-size="19" fill="#A9B2C3">conformal bands;</text><text x="394" y="228" font-size="19" fill="#A9B2C3">clear-sky PV</text><line x1="594" y1="162" x2="613" y2="162" stroke="#8A93A6" stroke-width="3" marker-end="url(#ah)"/><rect x="615" y="62" width="220" height="200" rx="14" fill="#1F2A47" stroke="#2A3553" stroke-width="2"/><text x="637" y="102" font-size="24" font-weight="700" fill="#E8ECF3">Outage belief</text><text x="637" y="138" font-size="19" fill="#A9B2C3">P(event) by hour,</text><text x="637" y="168" font-size="19" fill="#A9B2C3">remaining</text><text x="637" y="198" font-size="19" fill="#A9B2C3">duration given</text><text x="637" y="228" font-size="19" fill="#A9B2C3">elapsed</text><line x1="837" y1="162" x2="856" y2="162" stroke="#8A93A6" stroke-width="3" marker-end="url(#ah)"/><rect x="858" y="62" width="220" height="200" rx="14" fill="#1F2A47" stroke="#2A3553" stroke-width="2"/><text x="880" y="102" font-size="24" font-weight="700" fill="#E8ECF3">Scenarios</text><text x="880" y="138" font-size="19" fill="#A9B2C3">48 outage × load</text><text x="880" y="168" font-size="19" fill="#A9B2C3">paths → 6 by</text><text x="880" y="198" font-size="19" fill="#A9B2C3">Kantorovich</text><text x="880" y="228" font-size="19" fill="#A9B2C3">reduction</text><line x1="1080" y1="162" x2="1099" y2="162" stroke="#8A93A6" stroke-width="3" marker-end="url(#ah)"/><rect x="1101" y="62" width="220" height="200" rx="14" fill="#1F2A47" stroke="#2A3553" stroke-width="2"/><text x="1123" y="102" font-size="24" font-weight="700" fill="#E8ECF3">Stochastic LP</text><text x="1123" y="138" font-size="19" fill="#A9B2C3">here-and-now</text><text x="1123" y="168" font-size="19" fill="#A9B2C3">battery + curtail,</text><text x="1123" y="198" font-size="19" fill="#A9B2C3">E[loss] + CVaR₉₀,</text><text x="1123" y="228" font-size="19" fill="#A9B2C3">ageing price</text><rect x="372" y="290" width="465" height="140" rx="14" fill="#1F2A47" stroke="#2A3553" stroke-width="2"/><text x="394" y="330" font-size="24" font-weight="700" fill="#E8ECF3">Fair allocator</text><text x="394" y="366" font-size="19" fill="#A9B2C3">whole circuits opened, lowest</text><text x="394" y="396" font-size="19" fill="#A9B2C3">burden share first (ledger)</text><rect x="860" y="290" width="468" height="140" rx="14" fill="#1F2A47" stroke="#2A3553" stroke-width="2"/><text x="882" y="330" font-size="24" font-weight="700" fill="#E8ECF3">Real-time safety layer</text><text x="882" y="366" font-size="19" fill="#A9B2C3">stop charging → discharge → open</text><text x="882" y="396" font-size="19" fill="#A9B2C3">more circuits → only then ration</text><line x1="1211.0" y1="264" x2="760" y2="288" stroke="#8A93A6" stroke-width="3" marker-end="url(#ah)"/><line x1="839" y1="360" x2="858" y2="360" stroke="#8A93A6" stroke-width="3" marker-end="url(#ah)"/><rect x="1400" y="0" width="300" height="450" rx="14" fill="#1F2A47" stroke="#2196A8" stroke-width="2"/><text x="1422" y="40" font-size="24" font-weight="700" fill="#E8ECF3">Actuation</text><text x="1422" y="76" font-size="19" fill="#A9B2C3">Relay per flexible</text><text x="1422" y="106" font-size="19" fill="#A9B2C3">circuit (LoRaWAN /</text><text x="1422" y="136" font-size="19" fill="#A9B2C3">smart-meter relay)</text><text x="1422" y="166" font-size="19" fill="#A9B2C3"></text><text x="1422" y="196" font-size="19" fill="#A9B2C3">Battery setpoint</text><text x="1422" y="226" font-size="19" fill="#A9B2C3">250 kWh / 125 kW,</text><text x="1422" y="256" font-size="19" fill="#A9B2C3">grid-forming PCS</text><text x="1422" y="286" font-size="19" fill="#A9B2C3"></text><text x="1422" y="316" font-size="19" fill="#A9B2C3">Ledger published</text><text x="1422" y="346" font-size="19" fill="#A9B2C3">to members monthly</text><line x1="302" y1="225" x2="348" y2="225" stroke="#8A93A6" stroke-width="3" marker-end="url(#ah)"/><line x1="1352" y1="225" x2="1398" y2="225" stroke="#8A93A6" stroke-width="3" marker-end="url(#ah)"/><rect x="0" y="540" width="1700" height="200" rx="14" fill="#1F2A47" stroke="#3B9E67" stroke-width="2"/><text x="22" y="580" font-size="24" font-weight="700" fill="#E8ECF3">LV feeder · 315 kVA DT · 430 connections</text><text x="22" y="616" font-size="19" fill="#A9B2C3">Tier 0 critical circuit (lights, fan, phone, medical) stays on  ·  flexible circuit (AC, geyser, pump, EV charger, cooler) can be opened</text><text x="22" y="646" font-size="19" fill="#A9B2C3">In this prototype the feeder is a separate simulated plant: thermal appliances, deferred-energy backlog,</text><text x="22" y="676" font-size="19" fill="#A9B2C3">3-phase power flow, battery ageing. Every result is measured here, not read from the controller's plan.</text><line x1="1550" y1="452" x2="1550" y2="538" stroke="#2196A8" stroke-width="3" marker-end="url(#ah)"/><line x1="150" y1="538" x2="150" y2="452" stroke="#3B9E67" stroke-width="3" marker-end="url(#ah)"/><text x="1566" y="502" font-size="18" fill="#A9B2C3">commands</text><text x="166" y="502" font-size="18" fill="#A9B2C3">measurements</text></svg></div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>4 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">Results · one simulated year, 15-minute steps</div>
+  <h1>SETU cuts unserved critical energy by 92.4%
+  on the same loads, weather and outages as the baseline</h1>
+  <div class="row" style="margin-bottom:0">
+    <div class="col card"><div class="hero">−92.4%</div>
+      <div class="label">unserved critical energy<br>53.48 →
+      <b>4.04 MWh/yr</b></div></div>
+    <div class="col card"><div class="hero">97.53<small>%</small></div>
+      <div class="label">critical-supply availability<br>baseline
+      67.26%</div></div>
+    <div class="col card"><div class="hero">0.336<small> h/day</small></div>
+      <div class="label">full outage of the critical tier<br>baseline
+      3.621 h/day</div></div>
+  </div>
+  <div class="card" style="margin-top:34px">
+    <p style="margin:0;font-size:24px"><b>Not a lucky draw.</b> Across five independent
+    realisations: reduction <b>93.2% ±
+    0.7</b>, availability
+    <b>97.69% ±
+    0.14</b>. The reference year
+    shown above is the joint worst of the five. Feeder: 400 homes,
+    30 micro-enterprises, 315 kVA DT, ~340 kWp rooftop PV,
+    250 kWh / 125 kW battery.
+    Controller sees no future outages.</p>
+  </div>
+  <div class="row" style="margin-top:34px">
+    <div class="col card"><div class="hero" style="font-size:56px">22.37<small>%</small></div>
+      <div class="label">of flexible energy curtailed</div></div>
+    <div class="col card"><div class="hero" style="font-size:56px">20.27<small> MWh/yr</small></div>
+      <div class="label">pump and charger energy paid back after events</div></div>
+    <div class="col card"><div class="hero" style="font-size:56px">0.0<small>%</small></div>
+      <div class="label">hourly samples below 0.94 pu (baseline 0.14%)</div></div>
+    <div class="col card"><div class="hero" style="font-size:56px">0.0<small>%</small></div>
+      <div class="label">solver failures across the year</div></div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>5 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">Where the residual is</div>
+  <h1>Partial caps now cost nothing. What remains is long total sheds, and
+  battery energy is the lever</h1>
+  <div class="row">
+    <div class="col"><div class="chart"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="524.773125pt" height="321.251981pt" viewBox="0 0 524.773125 321.251981" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-07T03:21:38.228125</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 321.251981 
+L 524.773125 321.251981 
+L 524.773125 0 
+L 0 0 
+L 0 321.251981 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 48.853125 274.761981 
+L 517.573125 274.761981 
+L 517.573125 14.193981 
+L 48.853125 14.193981 
+L 48.853125 274.761981 
+z
+" style="fill: none"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="127.698858" y="292.541981" transform="rotate(-0 127.698858 292.541981)">Partial caps</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(245.149453 292.751981)">Total sheds</text>
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(251.127187 310.646981)">(islanded)</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="438.727392" y="292.541981" transform="rotate(-0 438.727392 292.541981)">DT overload</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_4">
+      <path d="M 48.853125 274.761981 
+L 517.573125 274.761981 
+" clip-path="url(#pecd3905e7d)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_5"/>
+     <g id="text_4">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="45.353125" y="281.901981" transform="rotate(-0 45.353125 281.901981)">0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_6">
+      <path d="M 48.853125 232.078803 
+L 517.573125 232.078803 
+" clip-path="url(#pecd3905e7d)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_7"/>
+     <g id="text_5">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="45.353125" y="239.218803" transform="rotate(-0 45.353125 239.218803)">5</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_8">
+      <path d="M 48.853125 189.395624 
+L 517.573125 189.395624 
+" clip-path="url(#pecd3905e7d)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_9"/>
+     <g id="text_6">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="45.353125" y="196.535624" transform="rotate(-0 45.353125 196.535624)">10</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_10">
+      <path d="M 48.853125 146.712446 
+L 517.573125 146.712446 
+" clip-path="url(#pecd3905e7d)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_11"/>
+     <g id="text_7">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="45.353125" y="153.852446" transform="rotate(-0 45.353125 153.852446)">15</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_12">
+      <path d="M 48.853125 104.029267 
+L 517.573125 104.029267 
+" clip-path="url(#pecd3905e7d)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_13"/>
+     <g id="text_8">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="45.353125" y="111.169267" transform="rotate(-0 45.353125 111.169267)">20</text>
+     </g>
+    </g>
+    <g id="ytick_6">
+     <g id="line2d_14">
+      <path d="M 48.853125 61.346089 
+L 517.573125 61.346089 
+" clip-path="url(#pecd3905e7d)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_15"/>
+     <g id="text_9">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="45.353125" y="68.486089" transform="rotate(-0 45.353125 68.486089)">25</text>
+     </g>
+    </g>
+    <g id="ytick_7">
+     <g id="line2d_16">
+      <path d="M 48.853125 18.66291 
+L 517.573125 18.66291 
+" clip-path="url(#pecd3905e7d)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_17"/>
+     <g id="text_10">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="45.353125" y="25.80291" transform="rotate(-0 45.353125 25.80291)">30</text>
+     </g>
+    </g>
+    <g id="text_11">
+     <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="21.48" y="144.477981" transform="rotate(-90 21.48 144.477981)">Unserved critical energy, MWh/yr</text>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 70.15858 274.761981 
+L 126.143716 274.761981 
+L 126.143716 156.871042 
+L 70.15858 156.871042 
+z
+" clip-path="url(#pecd3905e7d)" style="fill: #8a93a6"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 225.672846 274.761981 
+L 281.657982 274.761981 
+L 281.657982 26.601981 
+L 225.672846 26.601981 
+z
+" clip-path="url(#pecd3905e7d)" style="fill: #8a93a6"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 381.187113 274.761981 
+L 437.172249 274.761981 
+L 437.172249 184.273643 
+L 381.187113 184.273643 
+z
+" clip-path="url(#pecd3905e7d)" style="fill: #8a93a6"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 129.254001 274.761981 
+L 185.239137 274.761981 
+L 185.239137 274.761981 
+L 129.254001 274.761981 
+z
+" clip-path="url(#pecd3905e7d)" style="fill: #f2a626"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 284.768268 274.761981 
+L 340.753404 274.761981 
+L 340.753404 240.273973 
+L 284.768268 240.273973 
+z
+" clip-path="url(#pecd3905e7d)" style="fill: #f2a626"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 440.282534 274.761981 
+L 496.26767 274.761981 
+L 496.26767 274.761981 
+L 440.282534 274.761981 
+z
+" clip-path="url(#pecd3905e7d)" style="fill: #f2a626"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 48.853125 274.761981 
+L 517.573125 274.761981 
+" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="99.70629" y="151.749061" transform="rotate(-0 99.70629 151.749061)">13.8</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 700; font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="155.691426" y="269.64" transform="rotate(-0 155.691426 269.64)">0.00</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="255.220557" y="21.48" transform="rotate(-0 255.220557 21.48)">29.1</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="311.205693" y="235.151992" transform="rotate(-0 311.205693 235.151992)">4.04</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="410.734824" y="179.151662" transform="rotate(-0 410.734824 179.151662)">10.6</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="466.71996" y="269.64" transform="rotate(-0 466.71996 269.64)">0.00</text>
+   </g>
+   <g id="legend_1">
+    <g id="patch_10">
+     <path d="M 352.07625 41.973981 
+L 382.07625 41.973981 
+L 382.07625 31.473981 
+L 352.07625 31.473981 
+z
+" style="fill: #8a93a6"/>
+    </g>
+    <g id="text_18">
+     <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: start; fill: #e8ecf3" x="394.07625" y="41.973981" transform="rotate(-0 394.07625 41.973981)">Baseline (binary)</text>
+    </g>
+    <g id="patch_11">
+     <path d="M 352.07625 66.948981 
+L 382.07625 66.948981 
+L 382.07625 56.448981 
+L 352.07625 56.448981 
+z
+" style="fill: #f2a626"/>
+    </g>
+    <g id="text_19">
+     <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: start; fill: #e8ecf3" x="394.07625" y="66.948981" transform="rotate(-0 394.07625 66.948981)">SETU</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pecd3905e7d">
+   <rect x="48.853125" y="14.193981" width="468.72" height="260.568"/>
+  </clipPath>
+ </defs>
+</svg>
+</div>
+      <p style="font-size:21px">When upstream supply is lost the feeder runs as
+      an island on the battery. SETU's shortfalls come at the end of long
+      islands, when the battery is empty, so they are deep (mean
+      92.3% of the critical tier), not
+      gentle rationing.</p></div>
+    <div class="col"><div class="chart"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="516.434062pt" height="341.487574pt" viewBox="0 0 516.434062 341.487574" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-07T03:21:38.266810</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 341.487574 
+L 516.434062 341.487574 
+L 516.434062 0 
+L 0 0 
+L 0 341.487574 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 40.514063 277.102574 
+L 509.234063 277.102574 
+L 509.234063 16.534574 
+L 40.514063 16.534574 
+L 40.514063 277.102574 
+z
+" style="fill: none"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(74.830036 295.092574)">250 kWh</text>
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(69.291754 312.987574)">(reference)</text>
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(70.096832 330.882574)">₹37.3 lakh</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(245.273672 295.092574)">375 kWh</text>
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(240.540469 312.987574)">₹51.5 lakh</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(415.717308 295.092574)">500 kWh</text>
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(410.984105 312.987574)">₹65.8 lakh</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_4">
+      <path d="M 40.514063 277.102574 
+L 509.234063 277.102574 
+" clip-path="url(#pe243557f52)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_5"/>
+     <g id="text_4">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="284.242574" transform="rotate(-0 37.014063 284.242574)">0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_6">
+      <path d="M 40.514063 215.676832 
+L 509.234063 215.676832 
+" clip-path="url(#pe243557f52)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_7"/>
+     <g id="text_5">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="222.816832" transform="rotate(-0 37.014063 222.816832)">1</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_8">
+      <path d="M 40.514063 154.251089 
+L 509.234063 154.251089 
+" clip-path="url(#pe243557f52)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_9"/>
+     <g id="text_6">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="161.391089" transform="rotate(-0 37.014063 161.391089)">2</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_10">
+      <path d="M 40.514063 92.825347 
+L 509.234063 92.825347 
+" clip-path="url(#pe243557f52)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_11"/>
+     <g id="text_7">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="99.965347" transform="rotate(-0 37.014063 99.965347)">3</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_12">
+      <path d="M 40.514063 31.399604 
+L 509.234063 31.399604 
+" clip-path="url(#pe243557f52)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_13"/>
+     <g id="text_8">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="38.539604" transform="rotate(-0 37.014063 38.539604)">4</text>
+     </g>
+    </g>
+    <g id="text_9">
+     <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="21.48" y="146.818574" transform="rotate(-90 21.48 146.818574)">SETU unserved critical, MWh/yr</text>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 61.819517 277.102574 
+L 147.041335 277.102574 
+L 147.041335 28.942574 
+L 61.819517 28.942574 
+z
+" clip-path="url(#pe243557f52)" style="fill: #f2a626"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 232.263153 277.102574 
+L 317.484972 277.102574 
+L 317.484972 163.46495 
+L 232.263153 163.46495 
+z
+" clip-path="url(#pe243557f52)" style="fill: #f2a626"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 402.70679 277.102574 
+L 487.928608 277.102574 
+L 487.928608 232.87604 
+L 402.70679 232.87604 
+z
+" clip-path="url(#pe243557f52)" style="fill: #f2a626"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 40.514063 277.102574 
+L 509.234063 277.102574 
+" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="104.430426" y="22.8" transform="rotate(-0 104.430426 22.8)">4.04</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="274.874063" y="157.322376" transform="rotate(-0 274.874063 157.322376)">1.85</text>
+   </g>
+   <g id="text_12">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="445.317699" y="226.733465" transform="rotate(-0 445.317699 226.733465)">0.72</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pe243557f52">
+   <rect x="40.514063" y="16.534574" width="468.72" height="260.568"/>
+  </clipPath>
+ </defs>
+</svg>
+</div>
+      <p style="font-size:21px">A larger battery buys reliability directly; the
+      controller and relays stay the same. Sizing is a per-feeder decision
+      between capex and the value of lost load.</p></div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>6 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">The differentiator · fairness</div>
+  <h1>Fairness narrows the curtailment gap by about a quarter at almost no
+  cost, but misses our 0.25 target</h1>
+  <div class="row">
+    <div class="col" style="flex:1.6"><div class="chart"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="716.728103pt" height="374.454pt" viewBox="0 0 716.728103 374.454" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-07T03:21:38.324738</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 374.454 
+L 716.728103 374.454 
+L 716.728103 0 
+L 0 0 
+L 0 374.454 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 61.361719 324.804 
+L 619.361719 324.804 
+L 619.361719 14.34 
+L 61.361719 14.34 
+L 61.361719 324.804 
+z
+" style="fill: none"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="94.774892" y="342.584" transform="rotate(-0 94.774892 342.584)">50</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="178.307827" y="342.584" transform="rotate(-0 178.307827 342.584)">100</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="261.840761" y="342.584" transform="rotate(-0 261.840761 342.584)">150</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="345.373695" y="342.584" transform="rotate(-0 345.373695 342.584)">200</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+     <g id="text_5">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="428.906629" y="342.584" transform="rotate(-0 428.906629 342.584)">250</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+     <g id="text_6">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="512.439563" y="342.584" transform="rotate(-0 512.439563 342.584)">300</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7"/>
+     <g id="text_7">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="595.972497" y="342.584" transform="rotate(-0 595.972497 342.584)">350</text>
+     </g>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="340.361719" y="364.059" transform="rotate(-0 340.361719 364.059)">day of year</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_8">
+      <path d="M 61.361719 324.804 
+L 619.361719 324.804 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_9"/>
+     <g id="text_9">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="331.944" transform="rotate(-0 57.861719 331.944)">0.15</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_10">
+      <path d="M 61.361719 280.452 
+L 619.361719 280.452 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_11"/>
+     <g id="text_10">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="287.592" transform="rotate(-0 57.861719 287.592)">0.20</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_12">
+      <path d="M 61.361719 236.1 
+L 619.361719 236.1 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_13"/>
+     <g id="text_11">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="243.24" transform="rotate(-0 57.861719 243.24)">0.25</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_14">
+      <path d="M 61.361719 191.748 
+L 619.361719 191.748 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_15"/>
+     <g id="text_12">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="198.888" transform="rotate(-0 57.861719 198.888)">0.30</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_16">
+      <path d="M 61.361719 147.396 
+L 619.361719 147.396 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_17"/>
+     <g id="text_13">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="154.536" transform="rotate(-0 57.861719 154.536)">0.35</text>
+     </g>
+    </g>
+    <g id="ytick_6">
+     <g id="line2d_18">
+      <path d="M 61.361719 103.044 
+L 619.361719 103.044 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_19"/>
+     <g id="text_14">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="110.184" transform="rotate(-0 57.861719 110.184)">0.40</text>
+     </g>
+    </g>
+    <g id="ytick_7">
+     <g id="line2d_20">
+      <path d="M 61.361719 58.692 
+L 619.361719 58.692 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_21"/>
+     <g id="text_15">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="65.832" transform="rotate(-0 57.861719 65.832)">0.45</text>
+     </g>
+    </g>
+    <g id="ytick_8">
+     <g id="line2d_22">
+      <path d="M 61.361719 14.34 
+L 619.361719 14.34 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_23"/>
+     <g id="text_16">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="57.861719" y="21.48" transform="rotate(-0 57.861719 21.48)">0.50</text>
+     </g>
+    </g>
+    <g id="text_17">
+     <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="21.48" y="169.572" transform="rotate(-90 21.48 169.572)">Rolling 30-day Gini of burden share</text>
+    </g>
+   </g>
+   <g id="line2d_24">
+    <path d="M 61.361719 97.140734 
+L 63.032377 80.539508 
+L 66.373695 82.299926 
+L 68.044353 75.216364 
+L 69.715012 76.781325 
+L 71.385671 73.168357 
+L 73.05633 37.905927 
+L 74.726988 36.854307 
+L 76.397647 37.478327 
+L 78.068306 42.385337 
+L 79.738964 41.806446 
+L 81.409623 42.312559 
+L 83.080282 58.956376 
+L 84.75094 57.655845 
+L 86.421599 51.460174 
+L 88.092258 78.370596 
+L 89.762916 83.038802 
+L 93.104234 79.780379 
+L 94.774892 80.146559 
+L 96.445551 91.172188 
+L 98.11621 106.231234 
+L 99.786868 86.324941 
+L 101.457527 82.949095 
+L 103.128186 81.791188 
+L 104.798844 78.325746 
+L 106.469503 80.241763 
+L 108.140162 95.032321 
+L 109.810821 92.901344 
+L 111.481479 90.477566 
+L 113.152138 87.842488 
+L 114.822797 86.10952 
+L 116.493455 83.76617 
+L 118.164114 118.621078 
+L 119.834773 126.463523 
+L 121.505431 125.77447 
+L 123.17609 124.387174 
+L 124.846749 122.613835 
+L 126.517407 136.757941 
+L 128.188066 141.3836 
+L 129.858725 139.740292 
+L 131.529383 153.260188 
+L 133.200042 158.976917 
+L 134.870701 161.62142 
+L 136.541359 161.791984 
+L 138.212018 153.731162 
+L 139.882677 153.199814 
+L 141.553336 151.852755 
+L 144.894653 148.676702 
+L 146.565312 143.977748 
+L 148.23597 145.514939 
+L 149.906629 144.025163 
+L 151.577288 144.914134 
+L 153.247946 142.990293 
+L 154.918605 141.268927 
+L 156.589264 143.736117 
+L 158.259922 138.806924 
+L 161.60124 135.666521 
+L 163.271898 136.999032 
+L 164.942557 141.712082 
+L 166.613216 146.823402 
+L 169.954533 140.023838 
+L 171.625192 140.241639 
+L 173.29585 138.69341 
+L 174.966509 149.148599 
+L 176.637168 140.479223 
+L 178.307827 146.032059 
+L 179.978485 153.530933 
+L 181.649144 144.798624 
+L 183.319803 143.080081 
+L 184.990461 138.645124 
+L 186.66112 136.991551 
+L 188.331779 135.498413 
+L 190.002437 135.591831 
+L 193.343755 132.132961 
+L 195.014413 131.888067 
+L 196.685072 130.334865 
+L 198.355731 128.413657 
+L 200.026389 138.231806 
+L 201.697048 141.52709 
+L 203.367707 145.850691 
+L 205.038365 145.679491 
+L 206.709024 148.760644 
+L 208.379683 147.39052 
+L 210.050342 146.404918 
+L 211.721 144.050665 
+L 213.391659 143.162474 
+L 215.062318 144.651948 
+L 216.732976 140.434988 
+L 218.403635 142.851673 
+L 220.074294 146.064275 
+L 221.744952 148.591588 
+L 223.415611 152.100175 
+L 225.08627 144.50457 
+L 226.756928 143.616763 
+L 228.427587 139.702454 
+L 230.098246 132.432441 
+L 231.768904 131.82501 
+L 233.439563 134.730487 
+L 235.110222 138.846053 
+L 236.78088 140.365266 
+L 238.451539 140.105643 
+L 240.122198 139.524828 
+L 241.792856 139.994302 
+L 245.134174 139.321011 
+L 246.804833 137.625934 
+L 248.475491 139.624319 
+L 250.14615 138.090773 
+L 251.816809 143.389127 
+L 253.487467 138.198916 
+L 255.158126 141.86093 
+L 256.828785 135.316933 
+L 260.170102 135.088625 
+L 261.840761 136.452566 
+L 263.511419 135.427232 
+L 265.182078 128.715073 
+L 266.852737 128.853862 
+L 268.523395 120.326958 
+L 270.194054 120.502121 
+L 271.864713 119.792211 
+L 273.535371 111.673328 
+L 275.20603 123.573327 
+L 276.876689 134.50592 
+L 278.547347 134.713356 
+L 280.218006 135.402772 
+L 281.888665 135.685967 
+L 283.559324 133.127842 
+L 285.229982 128.703709 
+L 286.900641 127.864645 
+L 288.5713 127.896369 
+L 291.912617 129.38024 
+L 293.583276 139.167032 
+L 295.253934 145.08175 
+L 296.924593 146.906539 
+L 298.595252 140.733539 
+L 300.26591 136.679189 
+L 301.936569 125.165037 
+L 303.607228 136.894293 
+L 305.277886 133.132632 
+L 306.948545 140.93952 
+L 308.619204 143.937152 
+L 310.289862 143.696572 
+L 311.960521 145.515728 
+L 313.63118 144.967431 
+L 315.301839 144.677746 
+L 318.643156 146.03034 
+L 321.984473 148.677333 
+L 323.655132 149.77636 
+L 325.325791 139.308686 
+L 326.996449 128.134783 
+L 328.667108 123.473518 
+L 330.337767 121.635345 
+L 332.008425 120.765433 
+L 333.679084 121.515325 
+L 335.349743 120.539829 
+L 337.020401 120.614719 
+L 338.69106 122.103909 
+L 340.361719 120.73336 
+L 342.032377 121.72095 
+L 343.703036 108.315141 
+L 345.373695 104.509604 
+L 347.044353 106.841032 
+L 348.715012 113.603674 
+L 350.385671 114.762977 
+L 352.05633 115.667181 
+L 353.726988 106.828062 
+L 355.397647 106.90121 
+L 357.068306 99.059208 
+L 358.738964 93.51034 
+L 360.409623 107.484037 
+L 362.080282 111.414695 
+L 363.75094 114.288999 
+L 365.421599 118.571593 
+L 367.092258 123.28864 
+L 368.762916 121.872196 
+L 370.433575 122.349803 
+L 372.104234 132.00898 
+L 373.774892 132.831692 
+L 375.445551 134.535117 
+L 377.11621 131.767052 
+L 378.786868 136.428443 
+L 380.457527 139.21912 
+L 382.128186 141.28923 
+L 383.798844 139.609258 
+L 385.469503 140.430067 
+L 387.140162 139.401943 
+L 388.810821 139.605916 
+L 390.481479 139.559738 
+L 392.152138 140.263967 
+L 393.822797 140.73791 
+L 395.493455 141.056572 
+L 397.164114 141.798868 
+L 398.834773 138.393777 
+L 400.505431 139.816687 
+L 402.17609 140.285923 
+L 403.846749 139.125638 
+L 405.517407 141.767225 
+L 407.188066 141.613701 
+L 408.858725 146.488863 
+L 410.529383 138.226994 
+L 412.200042 139.957774 
+L 413.870701 140.224656 
+L 415.541359 133.73854 
+L 417.212018 128.82592 
+L 418.882677 126.958561 
+L 420.553336 127.208609 
+L 422.223994 118.724498 
+L 423.894653 118.662568 
+L 425.565312 121.639419 
+L 427.23597 121.784869 
+L 428.906629 116.716156 
+L 430.577288 118.589101 
+L 432.247946 117.421287 
+L 433.918605 114.604169 
+L 435.589264 118.15965 
+L 437.259922 119.220938 
+L 438.930581 119.734961 
+L 440.60124 119.669602 
+L 442.271898 122.529361 
+L 443.942557 122.894363 
+L 445.613216 113.963992 
+L 447.283874 108.780939 
+L 448.954533 106.423383 
+L 450.625192 105.105857 
+L 452.29585 105.546608 
+L 453.966509 95.909284 
+L 455.637168 92.410836 
+L 457.307827 93.140054 
+L 458.978485 92.7367 
+L 460.649144 93.261233 
+L 462.319803 89.547092 
+L 463.990461 89.892255 
+L 465.66112 101.03063 
+L 467.331779 109.174276 
+L 469.002437 110.928003 
+L 470.673096 111.259349 
+L 472.343755 108.328577 
+L 474.014413 108.962692 
+L 475.685072 108.57885 
+L 479.026389 107.564631 
+L 480.697048 98.771664 
+L 482.367707 99.472751 
+L 484.038365 95.901818 
+L 485.709024 90.834675 
+L 487.379683 94.188014 
+L 489.050342 102.680148 
+L 490.721 109.869633 
+L 492.391659 107.222718 
+L 494.062318 107.543953 
+L 495.732976 109.809766 
+L 497.403635 106.701957 
+L 499.074294 107.334628 
+L 500.744952 108.29178 
+L 502.415611 107.051147 
+L 504.08627 107.703927 
+L 505.756928 114.448801 
+L 507.427587 116.152331 
+L 509.098246 109.037032 
+L 510.768904 109.640589 
+L 512.439563 100.545656 
+L 514.110222 101.623747 
+L 515.78088 94.618529 
+L 517.451539 84.510626 
+L 519.122198 87.456719 
+L 520.792856 88.831997 
+L 522.463515 88.044872 
+L 524.134174 89.007415 
+L 525.804833 86.280105 
+L 527.475491 86.985547 
+L 529.14615 86.593375 
+L 530.816809 87.770193 
+L 532.487467 88.745813 
+L 534.158126 88.664832 
+L 535.828785 100.694193 
+L 537.499443 98.265378 
+L 539.170102 88.038743 
+L 540.840761 79.713252 
+L 542.511419 84.135326 
+L 544.182078 85.356555 
+L 545.852737 77.456298 
+L 547.523395 76.730558 
+L 549.194054 73.132963 
+L 550.864713 74.205098 
+L 552.535371 74.829023 
+L 554.20603 79.049823 
+L 557.547347 63.674009 
+L 562.559324 67.475845 
+L 564.229982 68.053322 
+L 565.900641 61.959773 
+L 567.5713 77.637735 
+L 569.241958 85.131586 
+L 570.912617 84.070519 
+L 572.583276 87.03255 
+L 574.253934 88.081865 
+L 575.924593 80.864675 
+L 577.595252 76.808946 
+L 579.26591 78.140407 
+L 580.936569 86.055317 
+L 582.607228 86.8617 
+L 584.277886 91.981684 
+L 585.948545 75.330405 
+L 587.619204 77.504584 
+L 589.289862 78.246003 
+L 590.960521 77.480533 
+L 592.63118 72.601149 
+L 594.301839 73.549301 
+L 595.972497 70.527952 
+L 597.643156 70.631296 
+L 599.313815 71.35865 
+L 600.984473 77.768938 
+L 602.655132 79.07577 
+L 604.325791 76.548894 
+L 605.996449 75.453623 
+L 607.667108 75.3539 
+L 611.008425 77.050425 
+L 612.679084 92.742722 
+L 614.349743 92.610869 
+L 616.020401 89.221704 
+L 617.69106 77.360482 
+L 619.361719 63.697857 
+L 619.361719 63.697857 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #d9584a; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_25">
+    <path d="M 61.361719 165.553256 
+L 63.032377 154.519465 
+L 66.373695 156.520505 
+L 68.044353 164.997587 
+L 69.715012 166.201645 
+L 71.385671 177.779194 
+L 73.05633 167.198413 
+L 74.726988 165.618713 
+L 76.397647 166.225034 
+L 78.068306 164.101729 
+L 79.738964 163.36902 
+L 81.409623 161.381596 
+L 83.080282 169.381067 
+L 84.75094 167.900054 
+L 86.421599 171.054922 
+L 88.092258 182.620714 
+L 89.762916 189.399954 
+L 91.433575 188.296719 
+L 93.104234 186.746721 
+L 94.774892 190.355437 
+L 96.445551 201.925742 
+L 98.11621 214.679341 
+L 99.786868 201.177208 
+L 101.457527 205.243482 
+L 103.128186 203.850033 
+L 104.798844 200.562127 
+L 106.469503 201.950868 
+L 108.140162 211.626433 
+L 111.481479 207.577183 
+L 113.152138 220.783285 
+L 114.822797 218.97306 
+L 116.493455 216.850374 
+L 118.164114 222.887771 
+L 119.834773 212.200835 
+L 121.505431 211.232119 
+L 124.846749 208.013261 
+L 126.517407 214.423273 
+L 128.188066 218.504568 
+L 129.858725 216.963139 
+L 131.529383 227.33958 
+L 133.200042 232.23409 
+L 134.870701 223.562152 
+L 136.541359 220.646526 
+L 139.882677 208.936072 
+L 141.553336 207.874778 
+L 144.894653 205.122454 
+L 146.565312 204.401246 
+L 148.23597 199.916446 
+L 149.906629 198.578251 
+L 151.577288 194.483211 
+L 154.918605 191.166102 
+L 156.589264 194.757107 
+L 158.259922 191.983794 
+L 161.60124 188.760691 
+L 163.271898 183.097046 
+L 164.942557 188.480987 
+L 166.613216 191.231731 
+L 168.283874 188.270411 
+L 169.954533 194.989259 
+L 171.625192 195.522291 
+L 173.29585 193.938005 
+L 174.966509 202.176021 
+L 176.637168 196.517628 
+L 178.307827 200.104778 
+L 179.978485 205.862482 
+L 181.649144 198.071639 
+L 183.319803 196.287876 
+L 184.990461 198.758528 
+L 186.66112 200.696845 
+L 188.331779 199.40304 
+L 190.002437 203.023013 
+L 191.673096 208.065349 
+L 193.343755 206.221729 
+L 195.014413 204.667158 
+L 196.685072 198.227209 
+L 198.355731 203.647357 
+L 200.026389 205.74841 
+L 201.697048 204.738201 
+L 203.367707 204.644895 
+L 205.038365 206.920469 
+L 206.709024 205.642522 
+L 208.379683 208.592359 
+L 210.050342 207.508793 
+L 211.721 208.96172 
+L 213.391659 208.092007 
+L 215.062318 209.689474 
+L 216.732976 210.416266 
+L 218.403635 212.426199 
+L 220.074294 209.539787 
+L 221.744952 207.124736 
+L 223.415611 209.060017 
+L 225.08627 204.615478 
+L 226.756928 207.847372 
+L 228.427587 203.686012 
+L 230.098246 201.850034 
+L 231.768904 201.263558 
+L 233.439563 199.988718 
+L 235.110222 199.284855 
+L 236.78088 200.494862 
+L 238.451539 200.306538 
+L 240.122198 200.269985 
+L 241.792856 196.419923 
+L 243.463515 196.221418 
+L 245.134174 200.416699 
+L 246.804833 203.075503 
+L 248.475491 204.709772 
+L 250.14615 204.18203 
+L 251.816809 207.334194 
+L 253.487467 205.475537 
+L 255.158126 200.348574 
+L 256.828785 204.061579 
+L 258.499443 203.424984 
+L 260.170102 203.507192 
+L 261.840761 201.339985 
+L 263.511419 204.796525 
+L 265.182078 199.336928 
+L 266.852737 199.327089 
+L 268.523395 195.543937 
+L 270.194054 195.697393 
+L 271.864713 198.65896 
+L 273.535371 193.975458 
+L 275.20603 204.383737 
+L 276.876689 208.245215 
+L 278.547347 207.846573 
+L 280.218006 206.221893 
+L 281.888665 206.566433 
+L 283.559324 207.830778 
+L 285.229982 212.034156 
+L 286.900641 209.766623 
+L 290.241958 209.945463 
+L 291.912617 210.466442 
+L 293.583276 217.020013 
+L 295.253934 211.270568 
+L 296.924593 207.9047 
+L 298.595252 203.295794 
+L 300.26591 204.256989 
+L 301.936569 199.73517 
+L 303.607228 204.166363 
+L 305.277886 214.275608 
+L 306.948545 204.609737 
+L 308.619204 201.684546 
+L 310.289862 206.879661 
+L 311.960521 207.332838 
+L 313.63118 203.807578 
+L 315.301839 202.784503 
+L 316.972497 203.385973 
+L 318.643156 206.297269 
+L 320.313815 207.345744 
+L 321.984473 203.875802 
+L 323.655132 204.8291 
+L 325.325791 195.402236 
+L 326.996449 182.590864 
+L 328.667108 182.570045 
+L 330.337767 180.329347 
+L 333.679084 191.592709 
+L 335.349743 188.853438 
+L 337.020401 190.908026 
+L 338.69106 191.828602 
+L 340.361719 194.735789 
+L 342.032377 195.660242 
+L 343.703036 185.752519 
+L 345.373695 190.04074 
+L 347.044353 189.476848 
+L 348.715012 189.575741 
+L 350.385671 190.546163 
+L 352.05633 191.348706 
+L 353.726988 189.133789 
+L 355.397647 190.80578 
+L 357.068306 191.301895 
+L 358.738964 190.922976 
+L 360.409623 189.244537 
+L 362.080282 194.688205 
+L 363.75094 192.454661 
+L 365.421599 194.768393 
+L 367.092258 198.559643 
+L 368.762916 195.734642 
+L 370.433575 196.234856 
+L 372.104234 200.015064 
+L 373.774892 200.562582 
+L 375.445551 205.921726 
+L 377.11621 208.345162 
+L 378.786868 212.291749 
+L 380.457527 216.735673 
+L 382.128186 213.522033 
+L 383.798844 205.598942 
+L 385.469503 206.280631 
+L 387.140162 205.531099 
+L 388.810821 205.842031 
+L 390.481479 203.24565 
+L 392.152138 203.778341 
+L 393.822797 204.061407 
+L 395.493455 203.080979 
+L 397.164114 199.109973 
+L 398.834773 200.322086 
+L 400.505431 201.156554 
+L 402.17609 203.449687 
+L 403.846749 203.727988 
+L 405.517407 201.499901 
+L 407.188066 201.850527 
+L 408.858725 205.371668 
+L 410.529383 202.477343 
+L 412.200042 202.375209 
+L 413.870701 202.575102 
+L 415.541359 198.788338 
+L 417.212018 196.516748 
+L 418.882677 198.456941 
+L 420.553336 198.642955 
+L 422.223994 192.727245 
+L 423.894653 192.89035 
+L 425.565312 192.228175 
+L 427.23597 192.515508 
+L 428.906629 187.848225 
+L 430.577288 185.301721 
+L 432.247946 183.930464 
+L 433.918605 184.443544 
+L 435.589264 185.076448 
+L 437.259922 189.313252 
+L 438.930581 189.731464 
+L 440.60124 188.883552 
+L 442.271898 189.181515 
+L 443.942557 189.866033 
+L 445.613216 183.999397 
+L 447.283874 184.534915 
+L 448.954533 182.520239 
+L 450.625192 183.984263 
+L 452.29585 182.076171 
+L 453.966509 172.193827 
+L 455.637168 173.277711 
+L 457.307827 173.327059 
+L 458.978485 175.278253 
+L 460.649144 175.787947 
+L 462.319803 170.818573 
+L 463.990461 171.148226 
+L 467.331779 182.548213 
+L 469.002437 188.370925 
+L 470.673096 188.48864 
+L 472.343755 192.125599 
+L 474.014413 192.573488 
+L 475.685072 179.885335 
+L 477.355731 187.52593 
+L 479.026389 190.41922 
+L 480.697048 184.692196 
+L 482.367707 185.247519 
+L 484.038365 188.731841 
+L 487.379683 192.218312 
+L 489.050342 195.572325 
+L 490.721 198.606532 
+L 492.391659 200.958454 
+L 494.062318 201.282915 
+L 495.732976 198.794794 
+L 497.403635 205.190368 
+L 499.074294 201.713696 
+L 500.744952 202.527575 
+L 502.415611 204.222376 
+L 504.08627 204.862924 
+L 505.756928 212.778671 
+L 509.098246 202.444551 
+L 510.768904 203.033241 
+L 512.439563 199.776046 
+L 514.110222 200.552618 
+L 515.78088 196.121588 
+L 517.451539 187.122041 
+L 520.792856 191.919825 
+L 522.463515 195.792892 
+L 524.134174 196.422366 
+L 525.804833 198.756595 
+L 527.475491 198.784381 
+L 529.14615 197.537158 
+L 532.487467 198.718747 
+L 535.828785 191.839023 
+L 537.499443 189.488769 
+L 539.170102 184.096341 
+L 540.840761 179.516241 
+L 542.511419 185.267907 
+L 544.182078 185.852605 
+L 545.852737 190.350127 
+L 547.523395 182.089943 
+L 549.194054 182.307919 
+L 550.864713 182.954804 
+L 552.535371 174.993827 
+L 554.20603 179.078492 
+L 555.876689 169.761708 
+L 557.547347 170.048311 
+L 562.559324 171.968437 
+L 564.229982 172.607742 
+L 565.900641 170.366373 
+L 567.5713 182.750356 
+L 569.241958 184.90632 
+L 570.912617 188.857609 
+L 572.583276 185.348877 
+L 574.253934 185.833675 
+L 575.924593 181.495097 
+L 577.595252 173.776548 
+L 579.26591 174.587749 
+L 580.936569 181.890059 
+L 582.607228 182.017787 
+L 584.277886 181.575403 
+L 585.948545 181.304384 
+L 587.619204 181.948335 
+L 589.289862 182.191513 
+L 590.960521 179.926389 
+L 592.63118 175.112498 
+L 594.301839 175.525646 
+L 595.972497 168.50922 
+L 597.643156 168.4281 
+L 599.313815 169.207988 
+L 600.984473 178.39331 
+L 602.655132 182.944677 
+L 604.325791 182.384096 
+L 605.996449 181.345524 
+L 607.667108 180.842438 
+L 611.008425 182.795785 
+L 612.679084 188.979563 
+L 614.349743 187.445266 
+L 616.020401 185.160353 
+L 617.69106 177.086062 
+L 619.361719 164.930325 
+L 619.361719 164.930325 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke: #2196a8; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_26">
+    <path d="M 61.361719 236.1 
+L 619.361719 236.1 
+" clip-path="url(#pfb0a0c1b6e)" style="fill: none; stroke-dasharray: 7,5.6; stroke-dashoffset: 0; stroke: #8a93a6; stroke-width: 1.4"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 61.361719 324.804 
+L 619.361719 324.804 
+" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #e8ecf3" transform="translate(626.044353 60.519857)">Fairness OFF</text>
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #e8ecf3" transform="translate(626.044353 77.221857)">mean 0.387</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #e8ecf3" transform="translate(626.044353 170.622725)">Fairness ON</text>
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #e8ecf3" transform="translate(626.044353 187.324725)">mean 0.297</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 13px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: start; fill: #a9b2c3" x="64.703036" y="261.7816" transform="rotate(-0 64.703036 261.7816)">target 0.25</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pfb0a0c1b6e">
+   <rect x="61.361719" y="14.34" width="558" height="310.464"/>
+  </clipPath>
+ </defs>
+</svg>
+</div></div>
+    <div class="col">
+      <div class="card" style="margin-bottom:24px"><div class="hero" style="font-size:72px">
+      0.387 → <span class="teal">0.297</span></div>
+      <div class="label">steady-state Gini of burden share, fairness off → on
+      (0.298 ± 0.004 over five years)</div></div>
+      <div class="card"><p style="margin:0">Cost: <b>0.08 MWh/yr</b>
+      and <b>0.008 h/day</b>. Burden share =
+      fraction of a home's own fresh flexible demand curtailed. Target missed;
+      we report it as missed.</p></div>
+    </div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>7 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">We audited our own Round-1 model</div>
+  <h1>Taking away foresight did the damage. Planning over sampled outages
+  recovered 94% of it</h1>
+  <div class="chart"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1007.474062pt" height="361.838pt" viewBox="0 0 1007.474062 361.838" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-07T03:21:38.377582</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 361.838 
+L 1007.474062 361.838 
+L 1007.474062 -0 
+L 0 -0 
+L 0 361.838 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 40.514063 301.032 
+L 1000.274063 301.032 
+L 1000.274063 7.2 
+L 40.514063 7.2 
+L 40.514063 301.032 
+z
+" style="fill: none"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(102.216676 318.056)">v1</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(83.023551 334.758)">Round 1</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(183.982278 318.056)">L1</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(160.769622 334.758)">measured</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(166.348841 351.46)">on plant</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(266.139443 318.056)">L2</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(266.012568 334.758)">no</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(246.69913 351.46)">foresight</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(348.296608 318.056)">L3</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(323.927858 334.758)">stochastic</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(347.652389 351.46)">LP</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+     <g id="text_5">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(430.453773 318.056)">L4</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(426.959241 334.758)">real</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(409.459241 351.46)">forecasts</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+     <g id="text_6">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(512.610938 318.056)">L5</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(501.2075 334.758)">binary</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(502.116406 351.46)">relays</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7"/>
+     <g id="text_7">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(594.768102 318.056)">L6</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(591.273571 334.758)">real</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(568.71279 351.46)">appliances</text>
+     </g>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_8"/>
+     <g id="text_8">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(676.925267 318.056)">L7</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(661.237611 334.758)">thermal</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(668.369955 351.46)">limits</text>
+     </g>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_9"/>
+     <g id="text_9">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(759.082432 318.056)">L8</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(745.80212 334.758)">energy</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(736.00212 351.46)">paid back</text>
+     </g>
+    </g>
+    <g id="xtick_10">
+     <g id="line2d_10"/>
+     <g id="text_10">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(841.239597 318.056)">L9</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(821.932722 334.758)">network,</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(828.021628 351.46)">ageing</text>
+     </g>
+    </g>
+    <g id="xtick_11">
+     <g id="line2d_11"/>
+     <g id="text_11">
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(919.505199 318.056)">L10</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(914.842543 334.758)">MILP</text>
+      <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(900.190668 351.46)">(not used)</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_12">
+      <path d="M 40.514063 301.032 
+L 1000.274063 301.032 
+" clip-path="url(#p0b4f6fa5ef)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_13"/>
+     <g id="text_12">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="308.172" transform="rotate(-0 37.014063 308.172)">0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_14">
+      <path d="M 40.514063 250.113205 
+L 1000.274063 250.113205 
+" clip-path="url(#p0b4f6fa5ef)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_15"/>
+     <g id="text_13">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="257.253205" transform="rotate(-0 37.014063 257.253205)">1</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_16">
+      <path d="M 40.514063 199.194409 
+L 1000.274063 199.194409 
+" clip-path="url(#p0b4f6fa5ef)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_17"/>
+     <g id="text_14">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="206.334409" transform="rotate(-0 37.014063 206.334409)">2</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_18">
+      <path d="M 40.514063 148.275614 
+L 1000.274063 148.275614 
+" clip-path="url(#p0b4f6fa5ef)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_19"/>
+     <g id="text_15">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="155.415614" transform="rotate(-0 37.014063 155.415614)">3</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_20">
+      <path d="M 40.514063 97.356819 
+L 1000.274063 97.356819 
+" clip-path="url(#p0b4f6fa5ef)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_21"/>
+     <g id="text_16">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="104.496819" transform="rotate(-0 37.014063 104.496819)">4</text>
+     </g>
+    </g>
+    <g id="ytick_6">
+     <g id="line2d_22">
+      <path d="M 40.514063 46.438024 
+L 1000.274063 46.438024 
+" clip-path="url(#p0b4f6fa5ef)" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_23"/>
+     <g id="text_17">
+      <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: end; fill: #a9b2c3" x="37.014063" y="53.578024" transform="rotate(-0 37.014063 53.578024)">5</text>
+     </g>
+    </g>
+    <g id="text_18">
+     <text style="font-size: 15px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #a9b2c3" x="21.48" y="154.116" transform="rotate(-90 21.48 154.116)">SETU unserved critical, MWh/yr</text>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 84.139517 301.032 
+L 135.076959 301.032 
+L 135.076959 180.863643 
+L 84.139517 180.863643 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: url(#hfe4ecad439); stroke: #8a93a6; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 166.296682 301.032 
+L 217.234124 301.032 
+L 217.234124 275.572602 
+L 166.296682 275.572602 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 248.453847 301.032 
+L 299.391289 301.032 
+L 299.391289 60.186098 
+L 248.453847 60.186098 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 330.611012 301.032 
+L 381.548454 301.032 
+L 381.548454 261.824528 
+L 330.611012 261.824528 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 412.768177 301.032 
+L 463.705619 301.032 
+L 463.705619 197.666846 
+L 412.768177 197.666846 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 494.925341 301.032 
+L 545.862784 301.032 
+L 545.862784 198.176034 
+L 494.925341 198.176034 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 577.082506 301.032 
+L 628.019948 301.032 
+L 628.019948 178.317703 
+L 577.082506 178.317703 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 659.239671 301.032 
+L 710.177113 301.032 
+L 710.177113 136.055103 
+L 659.239671 136.055103 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 741.396836 301.032 
+L 792.334278 301.032 
+L 792.334278 96.338443 
+L 741.396836 96.338443 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 823.554001 301.032 
+L 874.491443 301.032 
+L 874.491443 95.320067 
+L 823.554001 95.320067 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #f2a626"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 905.711166 301.032 
+L 956.648608 301.032 
+L 956.648608 98.884383 
+L 905.711166 98.884383 
+z
+" clip-path="url(#p0b4f6fa5ef)" style="fill: #55607a"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 40.514063 301.032 
+L 1000.274063 301.032 
+" style="fill: none; stroke: #2a3553; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 13px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(96.96066 159.244388)">2.36</text>
+    <text style="font-size: 13px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; fill: #a9b2c3" transform="translate(86.851129 174.753388)">claimed</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="191.765403" y="269.462347" transform="rotate(-0 191.765403 269.462347)">0.50</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="273.922568" y="54.075843" transform="rotate(-0 273.922568 54.075843)">4.73</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="356.079733" y="255.714272" transform="rotate(-0 356.079733 255.714272)">0.77</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="438.236898" y="191.55659" transform="rotate(-0 438.236898 191.55659)">2.03</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="520.394063" y="192.065778" transform="rotate(-0 520.394063 192.065778)">2.02</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="602.551227" y="172.207448" transform="rotate(-0 602.551227 172.207448)">2.41</text>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="684.708392" y="129.944848" transform="rotate(-0 684.708392 129.944848)">3.24</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="766.865557" y="90.228188" transform="rotate(-0 766.865557 90.228188)">4.02</text>
+   </g>
+   <g id="text_28">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="849.022722" y="89.209812" transform="rotate(-0 849.022722 89.209812)">4.04</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 14px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Avant Garde', sans-serif; text-anchor: middle; fill: #e8ecf3" x="931.179887" y="92.774127" transform="rotate(-0 931.179887 92.774127)">3.97</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p0b4f6fa5ef">
+   <rect x="40.514063" y="7.2" width="959.76" height="293.832"/>
+  </clipPath>
+ </defs>
+ <defs>
+  <pattern id="hfe4ecad439" patternUnits="userSpaceOnUse" x="0" y="0" width="72" height="72">
+   <rect x="0" y="0" width="73" height="73" fill="none"/>
+   <path d="M -36 36 
+L 36 -36 
+M -32 40 
+L 40 -32 
+M -28 44 
+L 44 -28 
+M -24 48 
+L 48 -24 
+M -20 52 
+L 52 -20 
+M -16 56 
+L 56 -16 
+M -12 60 
+L 60 -12 
+M -8 64 
+L 64 -8 
+M -4 68 
+L 68 -4 
+M 0 72 
+L 72 0 
+M 4 76 
+L 76 4 
+M 8 80 
+L 80 8 
+M 12 84 
+L 84 12 
+M 16 88 
+L 88 16 
+M 20 92 
+L 92 20 
+M 24 96 
+L 96 24 
+M 28 100 
+L 100 28 
+M 32 104 
+L 104 32 
+M 36 108 
+L 108 36 
+" style="fill: #8a93a6; stroke: #8a93a6; stroke-width: 1.0; stroke-linecap: butt; stroke-linejoin: miter"/>
+  </pattern>
+ </defs>
+</svg>
+</div>
+  <div class="row" style="flex:0 0 auto;margin-top:10px">
+    <div class="col"><p style="font-size:21px">Round 1 handed the controller
+    the real outage schedule six hours ahead and reported its plan as the
+    outcome. Each bar switches on one correction, on the same year.</p></div>
+    <div class="col"><p style="font-size:21px">With the stochastic planner,
+    giving SETU the DISCOM's actual schedule improves the result only from
+    4.04 to 3.95
+    MWh/yr. <b>No outage-schedule data feed is needed.</b></p></div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>8 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">Physics, validated module by module</div>
+  <h1>Validated against physics and published data, not just tuned to look
+  good</h1>
+  <div class="row">
+    <div class="col card"><h2>Voltage</h2><p>Uniform curtailment is
+    <b>4.5×</b> more effective per kW than battery injection at the DT for the
+    worst premises; where on the feeder it is taken changes that by
+    <b>10.6×</b>. LinDistFlow within 0.0006 pu of the full power flow.</p></div>
+    <div class="col card"><h2>Thermal loads</h2><p>Fridge energy
+    0.61–1.00 kWh/day, inside the BEE label range. An AC fleet held off for
+    3 h returns at <b>3.9×</b> its settled demand: cold load pickup emerges
+    from 400 thermostats, it is not assumed.</p></div>
+    <div class="col card"><h2>Outage belief</h2><p>Predicted outage
+    probability over six hours within <b>0.010</b> of the generator; expected
+    remaining duration of a 2-hour-old event 2.06 h vs 2.06 h.</p></div>
+    <div class="col card"><h2>Solver</h2><p>DPP-compiled, about 3 ms per LP;
+    0.0% solver failures over the year. A
+    deterministic rule runs the feeder when no deficit is possible
+    (49% of steps).</p></div>
+  </div>
+  <p style="font-size:19px;color:#7C869B;margin-top:20px">All figures:
+  docs/validation_output.txt in the repository.</p><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>9 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">Economics, per feeder</div>
+  <h1>₹37.27 lakh per feeder, ₹8,667
+  per connection. The battery is three-quarters of it</h1>
+  <div class="row">
+    <div class="col card"><table>
+      <tr><th>Item</th><th style="text-align:right">₹</th></tr>
+      <tr><td>Battery, 250 kWh</td><td class="n">2,250,000</td></tr>
+      <tr><td>Grid-forming PCS, 125 kW</td><td class="n">600,000</td></tr>
+      <tr><td>Relays, 430 × ₹900</td><td class="n">387,000</td></tr>
+      <tr><td>DT sensing + controller</td><td class="n">150,000</td></tr>
+      <tr><td>Installation and civil</td><td class="n">340,000</td></tr>
+      <tr><td><b>Total</b></td><td class="n"><b>3,727,000</b></td></tr>
+    </table></div>
+    <div class="col">
+      <div class="card" style="margin-bottom:24px"><div class="hero" style="font-size:70px">
+      ₹46.97 lakh<small>/yr</small></div>
+      <div class="label">value of lost critical load avoided (₹95/kWh
+      homes, ₹320/kWh enterprises). A value to
+      consumers, not a cash flow.</div></div>
+      <div class="card"><p style="margin:0"><b class="coral">Open risk: battery life.</b>
+      At 280 cycles a year our ageing model
+      projects 4.3 years, about
+      ₹5.23 lakh/yr in replacement. Its coefficients were
+      fitted to LMO cells; LFP is usually rated for several thousand cycles.
+      An LFP fit is the first next step.</p></div>
+    </div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>10 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">Business model and scale</div>
+  <h1>Sold to DISCOMs feeder by feeder, riding on the smart-meter roll-out
+  they are already funding</h1>
+  <div class="row">
+    <div class="col card"><h2>Customer: the DISCOM</h2><p>SETU is procured per
+    distribution transformer: controller, battery and relays as capex, plus an
+    annual software and monitoring fee. It turns a breaker trip into
+    targeted curtailment, and cuts the interruption hours a DISCOM reports in its
+    reliability indices (SAIDI, SAIFI).</p></div>
+    <div class="col card"><h2>The hardware is arriving</h2><p>RDSS
+    (outlay ₹3.04 lakh crore) has sanctioned <b>20.33 crore</b> smart meters,
+    including <b>52.5 lakh</b> at distribution transformers. DT meters supply
+    SETU's measurements; a smart meter's disconnect relay gives it a
+    last-resort rationing switch.</p>
+    <p style="font-size:17px;color:#7C869B">Source: Lok Sabha replies, 2025 (sanctions to June 2025).</p></div>
+    <div class="col card"><h2>Community option</h2><p>Where a cooperative
+    owns the battery, a subscription of ₹90/month per home and
+    ₹450 per enterprise raises
+    ₹5.94 lakh/yr per feeder toward operation and battery
+    replacement, and the published fairness ledger is what keeps members
+    consenting.</p></div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>11 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">Limits and next steps</div>
+  <h1>What would make us wrong, and how a pilot tests it</h1>
+  <div class="row">
+    <div class="col card"><h2 class="coral">Limits today</h2><ul>
+      <li>Loads are synthesised from appliance data (BEE/CLASP 2024 ownership,
+      BEE labels), not metered.</li>
+      <li>The outage regime is a stress test, harsher than national averages.</li>
+      <li>Islanding needs a grid-forming inverter and a DT isolating switch;
+      no hardware has been built.</li>
+      <li>Fairness misses the 0.25 target; battery life is unproven.</li></ul></div>
+    <div class="col card"><h2 class="teal">Next steps</h2><ul>
+      <li>Fit LFP ageing coefficients and re-cost the battery.</li>
+      <li>Replay one real feeder's smart-meter and outage logs through the
+      model to falsify the load synthesis.</li>
+      <li>Hardware-in-the-loop: controller + smart-meter relay + LoRaWAN
+      multicast on a bench feeder.</li>
+      <li>Pilot one DT with a DISCOM; publish the fairness ledger monthly.</li>
+      <li>Close the fairness gap (longer ledger window, rotation rules).</li></ul></div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>12 / 14</span></div>
+</div>
+<div class="slide">
+  <div class="kicker">What is in the repository</div>
+  <h1>A working, reproducible simulation, with every number regenerated from
+  its own runs</h1>
+  <div class="row">
+    <div class="col card"><ul>
+      <li><b>Year engine</b> with controller, allocator and physical feeder kept
+      separate</li>
+      <li><b>Two-stage stochastic LP</b> (CVaR) and an MILP variant with
+      multicast relay groups, OWA fairness and voltage</li>
+      <li><b>ETP thermal fleets</b>, deferred-energy backlog, 3-phase power flow,
+      rainflow ageing</li>
+      <li><b>Ablation ladder</b>, five-seed and sensitivity experiments</li></ul></div>
+    <div class="col card"><ul>
+      <li><b>Operator console</b> (Streamlit, 5 tabs) including
+      "How honest is this?"</li>
+      <li><b>Iteration log</b>: every criticism of the model and what it
+      changed, including a flawed fairness metric we caught ourselves</li>
+      <li>Python, NumPy, scikit-learn, CVXPY + HiGHS, Streamlit, Plotly;
+      fully offline</li>
+      <li style="color:#F2A626">github.com/jashpasad/SETU_prototype_repo</li></ul></div>
+  </div><div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>13 / 14</span></div>
+</div>
+<div class="slide" style="justify-content:center">
+  <div class="kicker">Team</div>
+  <div style="font-size:84px;font-weight:800">SETU</div>
+  <div style="font-size:40px;color:#F2A626;font-weight:600;margin:8px 0 50px">
+  Shed appliances, not neighbourhoods.</div>
+  <p style="font-size:32px">Jash Bharat Pasad (lead)<br>Sanidhya Bhandari<br>Aditya Tater<br>Shreyas Purkar</p>
+  <p style="font-size:24px;color:#A9B2C3;margin-top:40px">github.com/jashpasad/SETU_prototype_repo</p>
+  <div class="foot"><span>SETU · Yuva Yodha Energy Tech Hackathon 2026 · Challenge 03</span><span>14 / 14</span></div>
+</div></body></html>
