@@ -208,7 +208,7 @@ results table above should be read as the pre-integration figures.
 
 ## Team
 
-Jash Bharat Pasad · Sanidhya Bhandari · Shreyas Purkar
+Jash Bharat Pasad (lead) · Sanidhya Bhandari · Aditya Tater · Shreyas Purkar
 
 ## Licence
 
